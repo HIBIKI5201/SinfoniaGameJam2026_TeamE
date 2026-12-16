@@ -347,6 +347,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1280627255}
+  - component: {fileID: 1280627256}
   m_Layer: 0
   m_Name: ThrowSystem
   m_TagString: Untagged
@@ -369,6 +370,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1280627256
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1280627254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb088cfa8aa7bb145bf09cd3310dac3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThrowController
+  _targetCamera: {fileID: 0}
+  _throwOrigin: {fileID: 0}
+  _presentPrefab: {fileID: 8037892718138341293, guid: 575674af47446194a9ab759da27c1e5a, type: 3}
+  _sleepMagicPrefab: {fileID: 8037892718138341293, guid: 0ede484d82d902b4a9bfa3acef060f61, type: 3}
+  _feverPresentPrefab: {fileID: 8037892718138341293, guid: 1fba21d611d576f4aa0cd151f3927995, type: 3}
+  _targetLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  _groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  _maxRayDistance: 100
+  _defaultAimDistance: 30
+  _presentFlightTime: 0.25
+  _sleepMagicFlightTime: 0.12
+  _presentArcHeight: 1.5
+  _sleepMagicArcHeight: 1
+  _wheelCooldown: 0.08
+  _testSelectedColor: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
