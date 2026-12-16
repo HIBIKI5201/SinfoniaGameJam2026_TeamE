@@ -181,7 +181,10 @@ flowchart LR
     Result -->|タイトルへ| Title
 ```
 
-- **シーン構成**：`MainScene.unity` **1シーン構成**とし、`GameState`（`Title` / `Playing` / `Result`）に応じて UI パネルを切り替える（複数シーン遷移によるバグを防ぎ、`Partitura(LifetimeEnum.Scene)` や BGM 切替をシンプルに保つ）。
+- **シーン構成**：**複数シーン構成**（`TitleScene.unity` / `InGameScene.unity` / `ResultScene.unity`）とし、シーン遷移は Symphony Framework の **`Attacca`**（`using SymphonyFramework.AttaccaModule;`）で行う。
+  - 画面ごとに個別に開いて調整でき、チーム内のシーン競合を減らしつつ、リトライ時の状態リセットをクリーンに保つ。
+  - シーンを跨ぐ状態（選択中 `GameMode`・直前の結果スコア・シーン遷移）は `GameFlowManager`（`Partitura` に `LifetimeEnum.Persistent` 登録）が管理し、インゲーム中の進行（タイマー・スコア等）は `InGameScene` 内の `GameManager`（`LifetimeEnum.Scene` 登録）が管理する。
+  - `SceneLoadConfig` の自動初期シーンロードは OFF とし、`InGameScene` を直接 Play した際もデフォルト設定（Easy 等）で単体テストできるようにする。
 - **タイトル画面にはチーム名をはっきり記載すること**（Sinfonia Game Jam 規約で必須）。
 - 基準解像度は `1920 x 1080`（`CanvasScaler`: Scale With Screen Size / Match `0.5`）とし、`1280 x 720` 等でも崩れないようにする。
 
@@ -197,7 +200,7 @@ flowchart LR
 ### 6.3 ランキング仕様（優先実装）
 
 - モード別（Easy / Normal / Hard、余力で Endless）に **Top 5 ＋ プレイヤー名** をローカル保存する。
-- 保存方式：JSON ファイル（`Application.persistentDataPath`）または Symphony Framework の `SaveDataSystem`。
+- 保存方式：Symphony Framework v7.2.0 の **`Manuscript`**（`using SymphonyFramework.ManuscriptModule;`）を使用する（ランキングおよび BGM / SE 音量設定のローカル保存を統一）。
 - **名前入力フロー**：
   - リザルト画面遷移時にスコアが対象モードの **Top 5 圏内** であれば名前入力欄を表示（例：最大10文字、未入力時は `SANTA` 等のデフォルト名）。
   - 圏外の場合は名前入力をスキップしてランキング表示のみ行う。
@@ -232,13 +235,19 @@ Symphony Framework v7.2.0 の **`Sonority`**（`using SymphonyFramework.Sonority
 ## 7. 技術・データ設計（調整しやすい構成）
 
 ### 7.1 共通基盤・Symphony Framework 運用方針
+- **有効モジュール（`Assets/Resources/SymphonyFramework/FeatureConfig.asset` で設定済み）**：
+  - **ON**：`Partitura`（サービス管理・連携）、`Attacca`（シーン遷移）、`Sonority`（BGM / SE・音量管理）、`Manuscript`（セーブデータ管理）、`Debug HUD`（開発時デバッグ表示）、`Auto Enum Generator`（`SceneListEnum` 等の自動生成）
+  - **OFF**：`Fermata`（ポーズなしのため未使用）、`Suite`、`Build Validation`
 - **クラス間連携**：Symphony Framework v7.2.0 正式 API **`Partitura`**（`using SymphonyFramework.PartituraModule;`）に統一する（シングルトン `Instance` や `[Obsolete]` の旧 `ServiceLocator` は使わない）。
-  - 登録側：`OnEnable()` で `Partitura.Register<IGameManager>(this, LifetimeEnum.Scene);`、`OnDisable()` で `Partitura.Unregister<IGameManager>(this);`
+  - 永続サービス（シーンを跨ぐ `IGameFlowManager` / `IAudioManager` 等）：`Partitura.Register<IGameFlowManager>(this, LifetimeEnum.Persistent);`
+  - シーン内サービス（`InGameScene` 内の `IGameManager` / `IFeverController` 等）：`OnEnable()` で `Partitura.Register<IGameManager>(this, LifetimeEnum.Scene);`、`OnDisable()` で `Partitura.Unregister<IGameManager>(this);`
   - 取得側：`Partitura.TryGet<IGameManager>(out var gm)` または `Partitura.WhenRegistered<IGameManager>(gm => ...)`
+- **シーン遷移**：`Attacca.LoadAsync(nameof(SceneListEnum.InGameScene), mode: LoadSceneMode.Single, ...)` を使用し、Build Settings 登録後に自動生成される `SceneListEnum` を参照する。
 - **フォルダ構成**：
   - `Assets/Scripts/{Core,Player,Stage,Combat,UI,Audio,Data}/`（`Assets/Scripts/SymphonyFramework/` 配下は自動生成のため編集禁止）
   - `Assets/Prefabs/{Player,Stage,Projectiles,Houses,VFX,UI,Audio}/`
-  - 作業用シーン：`Assets/Scenes/Work_Move.unity` / `Work_Throw.unity` / `Work_UI.unity`
+  - 本番シーン：`Assets/Scenes/TitleScene.unity` / `InGameScene.unity` / `ResultScene.unity`
+  - 作業用シーン：`Assets/Scenes/Work_Move.unity` / `Work_Throw.unity` / `Work_UI.unity`（または各メンバー作業フォルダ配下）
 - **レイヤー設定**：`Target`（家の当たり判定用）、`Ground`（地面・背景用）を追加。
 
 ### 7.2 調整用データ構造（ScriptableObject）
@@ -256,6 +265,23 @@ Symphony Framework v7.2.0 の **`Sonority`**（`using SymphonyFramework.Sonority
   - 家の Prefab、基本得点、失敗時減点
 - **`EndlessWaveData`（ScriptableObject / Phase 3）**：
   - ウェーブ番号、速度、配置する家と指定色の固定リスト
+
+### 7.3 コーディング規約
+チーム全員（一年次）が読んで説明でき、連携しやすいコードに揃えるためのルール。
+
+- **namespace（名前空間）**：**使用しない**（グローバル名前空間に配置する。クラス名が他ロールと重複しないよう役割の分かる名前にする）。
+- **Assembly Definition（`.asmdef`）**：独自には作成せず、標準の `Assembly-CSharp` のままにする（既存の `Assets/Scripts/SymphonyFramework/SymphonyFramework.Enum.asmdef` は編集しない）。
+- **命名規則**：
+  - `private` フィールド：`_camelCase`（例：`_timeLimit`, `_currentScore`）
+  - クラス・プロパティ・メソッド・Enum 値：`PascalCase`（例：`GameManager`, `TimeLimit`, `ReportDeliverySuccess`）
+  - Interface：先頭 `I` ＋ `PascalCase`（例：`IGameManager`, `IFeverController`）
+  - イベント（`event Action`）：`On〜`（例：`OnScoreChanged`, `OnFeverChanged`）
+- **Inspector 公開の書き方**：
+  - `public` フィールドは使わず、`[SerializeField] private` フィールド ＋ 読み取り専用プロパティ（例：`public float TimeLimit => _timeLimit;`）で公開し、他クラスからの意図しない書き換えを防ぐ。
+- **コメント方針**：
+  - 公開クラス・Interface・メソッド・イベントには日本語の XML コメント（`/// <summary>...</summary>`）を書き、他の担当者が補完画面だけで役割を確認できるようにする。
+- **イベント購読の解除**：
+  - `OnEnable()` 等で購読したイベントは、`OnDisable()`（または `OnDestroy()`）で必ず購読解除する。
 
 ---
 
@@ -289,7 +315,7 @@ Symphony Framework v7.2.0 の **`Sonority`**（`using SymphonyFramework.Sonority
 - 自動直進スクロール ＋ 家のランダム複数列生成
 - マウス左・右クリック（Raycast → 煙突ホーミング / 外れ消滅）
 - 家の4状態遷移（電気ON→消灯→配達 / 失敗で配達不可）
-- Easy モード（1色・60秒・スコア加減点）の通しプレイ（`MainScene.unity` 1本で Title → Game → Result）＆初回 `.exe` ビルド確認
+- Easy モード（1色・60秒・スコア加減点）の通しプレイ（`TitleScene` → `InGameScene` → `ResultScene`）＆初回 `.exe` ビルド確認
 
 ### Phase 2：完成版＆本統合（12/17 〜 12/18朝）
 - ホイールによる色切替 ＋ Normal（2色）・Hard（3色）モード
@@ -312,14 +338,14 @@ Symphony Framework v7.2.0 の **`Sonority`**（`using SymphonyFramework.Sonority
 
 | Role（GitHub Projects） | 主な担当タスク（番号） | 実装内容・成果物（例） | 主な作業シーン |
 | --- | --- | --- | --- |
-| **コア** | `[0-2]` `[1-1]` `[1-8]` `[2-1]` `[2-2]` `[2-8]` `[3-4]` `[4-3]` | 共通 Enum/Interface/ScriptableObject 基盤（最優先マージ）、`GameManager`、`FeverController`（ゲージ・自動発動・加速・統合連打）、難易度バランス調整、MVP 統合・α版統合＆最終ビルド提出 | `MainScene.unity`（統合時） |
+| **コア** | `[0-2]` `[1-1]` `[1-8]` `[2-1]` `[2-2]` `[2-8]` `[3-4]` `[4-3]` | 共通 Enum/Interface/ScriptableObject 基盤（最優先マージ）、`GameFlowManager`（永続・モード/結果保持・`Attacca` 遷移）、`GameManager`（インゲーム進行）、`FeverController`（ゲージ・自動発動・加速・統合連打）、難易度バランス調整、MVP 統合・α版統合＆最終ビルド提出 | `InGameScene.unity`（統合時） |
 | **移動・ステージ** | `[1-2]` `[1-3]` `[2-3]` `[2-4]` `[3-6]` | `SantaController`（自動直進）、`FollowCameraController`（斜め30度・フィーバー時 FOV 拡大＆集中線）、`StageLoopManager`（無限ループステージ）、Christmas Pack FREE 導入＆ステージ装飾、（余力：`EndlessController`） | `Work_Move.unity` |
 | **投擲・NPC** | `[1-4]` `[1-5]` `[1-6]` `[2-5]` `[2-7]` `[3-1]` | `ThrowController`＆`Projectile`（Raycast・煙突ホーミング・ホイール色切替・外れ落下）、`HouseTarget`（4状態・広め `SphereCollider`・点灯/消灯・色・種類別演出）、`HouseSpawner`（横幅ランダム複数列）、`TutorialController`（専用ステップ制）、`DeliveryFeedbackView`（星パーティクル・魔法・失敗演出） | `Work_Throw.unity` |
-| **UI・企画・素材** | `[0-3]` `[0-4]` `[0-5]` `[1-7]` `[3-2]` `[3-3]` `[3-5]` | 企画書作成＆提出、アセット/BGM/SE 選定、`TitleUI` / `InGameHUD` / `ResultUI`、照準レティクル＆選択色 UI（右端縦並び案・裁量）、`AudioManager`（BGM 4種＋SE＋`Sonority` 音量設定 UI）、`RankingManager`＆`RankingPanelUI`（モード別 Top 5＋名前入力） | `Work_UI.unity` |
+| **UI・企画・素材** | `[0-3]` `[0-4]` `[0-5]` `[1-7]` `[3-2]` `[3-3]` `[3-5]` | 企画書作成＆提出、アセット/BGM/SE 選定、`TitleUI` / `InGameHUD` / `ResultUI`、照準レティクル＆選択色 UI（右端縦並び案・裁量）、`AudioManager`（BGM 4種＋SE＋`Sonority` 音量設定 UI）、`RankingManager`＆`RankingPanelUI`（`Manuscript` 保存・モード別 Top 5＋名前入力） | `TitleScene.unity` / `ResultScene.unity` / `Work_UI.unity` |
 
 ### 連携をスムーズにするための約束事
 - **状態通知は `Partitura` ＋ C# イベント（`event Action<...>`）で繋ぐ**：`GameManager` が `OnScoreChanged` / `OnSelectedColorChanged` / `OnFeverChanged` / `OnDeliveryResult` 等を発火し、UI・カメラ・サウンド側が購読することで疎結合を保つ（`OnDisable()` で必ず購読解除）。
-- **作業用シーンと Prefab 分離**：普段の開発は各自の `Work_*.unity` と Prefab で完結させ、`MainScene.unity` や共通プレハブを触るときは必ず Discord で宣言する。
+- **作業用シーンと Prefab 分離**：普段の開発は各自の `Work_*.unity` と Prefab で完結させ、本番シーン（`TitleScene` / `InGameScene` / `ResultScene`）や共通プレハブを触るときは必ず Discord で宣言する。
 - **数値の仮置きで先に繋ぐ**：ロジック側は仮 Cube / 仮 Prefab で先に通し、後から `Christmas Pack FREE` 等の本番モデル・エフェクトへ差し替える。
 
 ---
