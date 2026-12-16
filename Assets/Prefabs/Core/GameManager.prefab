@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2456201871741374892
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5001188819997581514}
+  - component: {fileID: 7885102633961978145}
+  - component: {fileID: 8180165102121679899}
+  m_Layer: 0
+  m_Name: GameManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5001188819997581514
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2456201871741374892}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0, y: 0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7885102633961978145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2456201871741374892}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8d2ed8cf4012094fa0c313e05e87dce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameManager
+  _difficultyConfigs:
+  - {fileID: 11400000, guid: 9a618d43b46295b488a6591c0b590d64, type: 2}
+  - {fileID: 11400000, guid: 85570fc3364035643b5630cd592e4dc7, type: 2}
+  - {fileID: 11400000, guid: ca65a9aee41fa8a40bb08e7a193af8bd, type: 2}
+  - {fileID: 11400000, guid: d73a3992102ffbf489b36a9b672aab02, type: 2}
+  - {fileID: 11400000, guid: 37950596848d763478f7e535d53b059f, type: 2}
+  _fallbackDifficulty: {fileID: 11400000, guid: 85570fc3364035643b5630cd592e4dc7, type: 2}
+  _defaultDebugMode: 1
+  _fallbackScrollSpeed: 10
+  _fallbackTimeLimit: 60
+  _autoGoToResultOnFinish: 1
+  _resultTransitionDelay: 0
+--- !u!114 &8180165102121679899
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2456201871741374892}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 637caac904b125d49bf495e658721727, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FeverController
+  _feverConfig: {fileID: 11400000, guid: 097dc7e9b54102f489e57c9514c20a83, type: 2}
+  _defaultFeverEnabled: 1
+  _fallbackRequiredDeliveries: 10
+  _fallbackFailureGaugePenalty: 2
+  _fallbackDuration: 10
+  _fallbackSpeedMultiplier: 1.5
+  _fallbackFovBonus: 12
