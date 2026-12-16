@@ -23,7 +23,6 @@ public class StageLoopManager : MonoBehaviour
     [Tooltip("チャンクの前端がプレイヤーよりどれだけ後ろに出たら前へワープさせるか")]
     [SerializeField] private float _recycleBehindOffset = 15f;
 
-    private readonly List<Transform> _spawnedChunks = new List<Transform>();
     private readonly Queue<Transform> _chunkQueue = new Queue<Transform>();
     private Transform _lastChunk;
 
@@ -69,11 +68,10 @@ public class StageLoopManager : MonoBehaviour
     /// </summary>
     public void ResetChunks()
     {
-        _chunkQueue.Clear();
-
-        for (int i = 0; i < _spawnedChunks.Count; i++)
+        int count = _chunkQueue.Count;
+        for (int i = 0; i < count; i++)
         {
-            Transform chunk = _spawnedChunks[i];
+            Transform chunk = _chunkQueue.Dequeue();
             chunk.position = new Vector3(0f, 0f, i * _chunkLength);
             _chunkQueue.Enqueue(chunk);
             _lastChunk = chunk;
@@ -90,7 +88,6 @@ public class StageLoopManager : MonoBehaviour
             return;
         }
 
-        _spawnedChunks.Clear();
         _chunkQueue.Clear();
 
         for (int i = 0; i < _chunkCount; i++)
@@ -100,7 +97,6 @@ public class StageLoopManager : MonoBehaviour
             chunkObj.name = $"{_chunkPrefab.name}_{i}";
 
             Transform chunkTransform = chunkObj.transform;
-            _spawnedChunks.Add(chunkTransform);
             _chunkQueue.Enqueue(chunkTransform);
             _lastChunk = chunkTransform;
         }
