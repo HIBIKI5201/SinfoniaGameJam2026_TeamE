@@ -127,7 +127,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d1b80ce4d2b9af43aad3e255cb6354e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HouseTarget
-  _houseData: {fileID: 0}
+  _houseData: {fileID: 11400000, guid: 78ffd6fbbcbbbdc4cbcd03491f273cee, type: 2}
   _requiredColor: 0
   _initialState: 0
   _chimneyPoint: {fileID: 1121311618551808208}
