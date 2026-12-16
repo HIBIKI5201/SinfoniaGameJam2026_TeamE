@@ -54,7 +54,7 @@ public class GameFlowManager : MonoBehaviour, IGameFlowManager
             return;
         }
 
-        LoadSceneAsync(nameof(SceneListEnum.TitleScene));
+        _ = LoadSceneAsync(nameof(SceneListEnum.TitleScene));
     }
 
     /// <summary>指定したモードでインゲームシーンを開始する。</summary>
@@ -67,7 +67,7 @@ public class GameFlowManager : MonoBehaviour, IGameFlowManager
         }
 
         _selectedMode = mode;
-        LoadSceneAsync(nameof(SceneListEnum.InGameScene));
+        _ = LoadSceneAsync(nameof(SceneListEnum.InGameScene));
     }
 
     /// <summary>直前と同じモードでインゲームシーンをやり直す。</summary>
@@ -78,7 +78,7 @@ public class GameFlowManager : MonoBehaviour, IGameFlowManager
             return;
         }
 
-        LoadSceneAsync(nameof(SceneListEnum.InGameScene));
+        _ = LoadSceneAsync(nameof(SceneListEnum.InGameScene));
     }
 
     /// <summary>プレイ結果を保存してリザルトシーンへ遷移する。</summary>
@@ -91,7 +91,7 @@ public class GameFlowManager : MonoBehaviour, IGameFlowManager
         }
 
         _lastResult = result;
-        LoadSceneAsync(nameof(SceneListEnum.ResultScene));
+        _ = LoadSceneAsync(nameof(SceneListEnum.ResultScene));
     }
 
     /// <summary>
@@ -99,7 +99,7 @@ public class GameFlowManager : MonoBehaviour, IGameFlowManager
     /// 同一シーンの再読み込みが必要な場合は SceneManager でリロードする。
     /// </summary>
     /// <param name="sceneName">遷移先のシーン名。</param>
-    private async void LoadSceneAsync(string sceneName)
+    private async Awaitable LoadSceneAsync(string sceneName)
     {
         _isTransitioning = true;
 
@@ -111,20 +111,24 @@ public class GameFlowManager : MonoBehaviour, IGameFlowManager
                 AsyncOperation reloadOperation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
                 if (reloadOperation != null)
                 {
-                    while (!reloadOperation.isDone)
-                    {
-                        await UnityEngine.Awaitable.NextFrameAsync();
-                    }
+                    await reloadOperation;
                 }
             }
             else
             {
-                bool loaded = await Attacca.LoadAsync(sceneName, mode: LoadSceneMode.Single);
+                bool loaded = await Attacca.LoadAsync(
+                    sceneName,
+                    mode: LoadSceneMode.Single,
+                    token: destroyCancellationToken);
                 if (!loaded)
                 {
                     Debug.LogError($"[{nameof(GameFlowManager)}] シーンのロードに失敗しました: {sceneName}", this);
                 }
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // 再生終了やオブジェクト破棄によるキャンセルは正常系として無視する
         }
         catch (Exception exception)
         {

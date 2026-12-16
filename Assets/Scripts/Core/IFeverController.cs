@@ -24,6 +24,9 @@ public interface IFeverController
     /// <summary>フィーバーの残り時間（秒）。非フィーバー時は 0。</summary>
     float RemainingFeverTime { get; }
 
+    /// <summary>フィーバーの持続時間（秒）。UI のゲージ演出等に使用する。</summary>
+    float FeverDuration { get; }
+
     /// <summary>現在のスクロール速度倍率（通常時は 1.0）。</summary>
     float SpeedMultiplier { get; }
 
