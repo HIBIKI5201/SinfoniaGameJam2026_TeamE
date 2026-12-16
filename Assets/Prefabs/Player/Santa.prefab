@@ -40,6 +40,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4706053950271485082}
+  - component: {fileID: 8647305631810156749}
   m_Layer: 0
   m_Name: VisualRoot
   m_TagString: Untagged
@@ -63,6 +64,28 @@ Transform:
   - {fileID: 4328803314514995473}
   m_Father: {fileID: 5325591231878759643}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &8647305631810156749
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5863584500462065344}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 63384c4a1cc7b3b4497de1e5a8d9503a, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &6051573180908720752
 GameObject:
   m_ObjectHideFlags: 0
@@ -110,11 +133,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SantaController
   _fallbackForwardSpeed: 12
-  _visualRoot: {fileID: 4706053950271485082}
   _muzzlePoint: {fileID: 4391319576667587479}
-  _enableFloatSway: 1
-  _floatAmplitude: 0.15
-  _floatFrequency: 2.5
 --- !u!1 &7181782903615912483
 GameObject:
   m_ObjectHideFlags: 0
