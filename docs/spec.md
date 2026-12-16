@@ -6,7 +6,7 @@
 - **リポジトリ**：
   - 本体：`https://github.com/HIBIKI5201/SinfoniaGameJam2026_TeamE`
   - 外部無料アセット用サブモジュール：`https://github.com/HIBIKI5201/SinfoniaGameJam2026_TeamE_AssetStoreTools`（配置先：`Assets/AssetStoreTools/`）
-- **開発環境**：Unity 6000.3.28f1 / URP / Input System / Cinemachine / Symphony Framework v7.2.0 / Windows（exe）ビルド
+- **開発環境**：Unity 6000.3.28f1 / URP / Input System / Cinemachine 3 / DOTween (HOTween v2) / Symphony Framework v7.2.0 / Windows（exe）ビルド
 
 ---
 
@@ -25,7 +25,8 @@
 
 ## 2. 操作仕様
 
-入力は **Unity Input System** を使用する（旧 `UnityEngine.Input` は使用禁止）。
+入力は **Unity Input System** を使用する（旧 `UnityEngine.Input` は使用禁止）。  
+既設の `Assets/Settings/InputSystem_Actions.inputactions` へ操作 Action（`ThrowPresent` / `ThrowSleepMagic` / `SwitchColor` / `AimPosition`）を定義し、`Mouse.current` の `Update()` ポーリングではなく **イベント駆動（`performed` コールバック）** で受け取る。
 
 | 操作 | アクション | 備考 |
 | --- | --- | --- |
@@ -45,12 +46,14 @@
 
 ### 3.1 狙い方と着弾判定
 
-1. マウスカーソル位置から 3D 空間に向けて `Physics.Raycast` を行う。
+1. マウスカーソル位置（`AimPosition` Action）から 3D 空間に向けて `Physics.Raycast` を行う。
+   - **単一 Raycast 集約**：Raycast は `ThrowController` 1 箇所に集約し、現在ホバー中の家（`IHouseTarget`）をイベント／プロパティで公開して `ReticleUI` から購読する（二重 Raycast しない）。
 2. 家の当たり判定にカーソルが乗った状態でクリックすると、投げたプレゼント／睡眠魔法は**その家の煙突へホーミング**して確実に届く。
    - 当たり判定には見た目より一回り大きい `SphereCollider`（家専用レイヤー推奨）を使用し、多少カーソルがズレても気持ちよく当たるようにする。
+   - **弾の飛行・再利用**：家はワールド座標で静止しているため、発射位置から煙突（または地面）への放物線移動は **DOTween（`DOJump`）** で実装し、弾の生成・破棄には **`UnityEngine.Pool.ObjectPool<Projectile>`** を使用する（プール返却時・`OnDisable` 時は `DOKill()` 必須）。
    - **素早い「右→左クリック」対策**：悪い子の家へ右クリック（睡眠魔法）直後に左クリック（プレゼント）を連打しても失敗にならないよう、**睡眠魔法の飛行時間をプレゼントより短く設定する**（例：睡眠魔法 `0.12秒` / プレゼント `0.25秒`）。
    - **二重発射ガード**：すでに配達確定弾が向かっている家（`IsPendingDelivery == true` 等）へは、特にフィーバー連打時に余計な二重発射をしないようガードする。
-3. 家にカーソルが乗っていない状態でクリックすると、カーソル方向の地面（道端）へ飛んでいき、着地後そのまま消滅する（空振り）。
+3. 家にカーソルが乗っていない状態でクリックすると、カーソル方向の地面（道端）へ `DOJump` で飛んでいき、着地後そのまま消滅（プール返却）する（空振り）。
 
 ### 3.2 家の判別と状態遷移
 
@@ -58,7 +61,7 @@
 - **悪い子の家**：電気がついている（まだ起きている）→ 先に右クリックの睡眠魔法で電気を消してから、指定色のプレゼントを投げる。
 - **欲しいプレゼントの色**：
   - 基本方針：**家の色とプレゼントの色を対応させる**。
-  - **Low Poly アセット対策（重要）**：`Christmas Pack FREE` 等のローポリアセットは単一カラーパレットテクスチャ（UV アトラス）を使っていることが多く、`material.color` 変更だけでは見分けにくい場合があるため、**色付き吹き出しアイコン／屋根上マーカー／カラー枠をすぐ併用できるスロット**を家 Prefab にあらかじめ用意する。
+  - **Low Poly アセット対策＆マテリアル複製防止（重要）**：`Christmas Pack FREE` 等のローポリアセットは単一カラーパレットテクスチャ（UV アトラス）を使っていることが多く、単純な色変更だけでは見分けにくい場合があるため、**色付き吹き出しアイコン／屋根上マーカー／カラー枠をすぐ併用できるスロット**を家 Prefab にあらかじめ用意する。また Renderer の色を変える際は `renderer.material.color`（マテリアル複製・メモリリークの原因）を避け、**`MaterialPropertyBlock`** または事前作成マテリアルの **`sharedMaterial` 差し替え**を使用する。
   - 電気がついている（悪い子の）状態でも、**欲しいプレゼントの色は消灯前から視認できる**ようにする。
 
 ```mermaid
@@ -94,7 +97,7 @@ stateDiagram-v2
 
 - 画面の**横幅全体にランダム複数列**で家を配置しながら、手前から奥へスクロールさせる。
 - 家の種類（モデル・サイズ等）を複数用意し、**種類ごとに得点を変える**。
-- 通り過ぎた家・背景は破棄またはオブジェクトプールで再利用し、制限時間中（エンドレス時は無限）途切れず生成し続ける。
+- 通り過ぎた家は **`UnityEngine.Pool.ObjectPool<HouseTarget>`** で再利用（返却時に `DOKill()` ＆状態・Transform リセット）し、背景チャンクは順送りワープで再利用して制限時間中（エンドレス時は無限）途切れず生成し続ける。
 
 ### 3.4 スコア計算
 
@@ -124,9 +127,9 @@ stateDiagram-v2
   - フィーバー中に配達した分では次のゲージは溜まらない。
 - **フィーバー中の演出**：
   - スクロール速度を**狙ってクリックできる範囲内で上昇**。
-  - カメラの視野角（FOV）をやや広げてスピード感を演出。
-  - 画面に**集中線エフェクト**を表示。
-  - BGM を通常用から**フィーバー専用 BGM** へ切り替え。
+  - **Cinemachine 3**：`CinemachineCamera`（1台構成）の `Lens.FieldOfView` を `FeverConfig.FovBonus` 参照＋**DOTween** で滑らかに拡大し、突入時に **`CinemachineImpulse`** でカメラシェイクを再生。
+  - **URP `Volume`（ポストプロセス）＋集中線 UI**：フィーバー用 Global `Volume`（Chromatic Aberration / Bloom / Vignette 等）の `weight` と集中線 UI の `CanvasGroup.alpha` を **DOTween** で補間。
+  - BGM を通常用から**フィーバー専用 BGM** へ滑らかに切り替え（DOTween `DOFade` または `AudioMixer` Snapshot）。
 - **終了条件**：設定された持続時間（調整可能、仮値：`10秒`）の経過で終了し、ゲージは `0` から再スタート。
 
 ---
@@ -150,7 +153,7 @@ stateDiagram-v2
 3. **Step 3：色切り替え** — 別色の家が出現。マウスホイールで色を切り替えて届ける。
 4. **Step 4：フィーバー体験** — フィーバーゲージが溜まって発動。色や電気を気にせず連打で配る快感を体験して完了。
 
-※各ステップは操作ガイド UI（Kenney Input Prompts 等）を表示し、成功するまで進行を緩やかにする／対象の家を再出現させる。
+※各ステップは操作ガイド UI（Kenney Input Prompts 等）を表示し、成功するまで進行を緩やかにする／対象の家を再出現させる。進行制御は `Update()` の巨大な `switch` ではなく **Unity 6 `Awaitable` ＋ Symphony `Utility.Awaitable.WaitUntil`** による非同期シーケンスで記述する。
 
 ### 5.2 エンドレスモード（時間があれば実装）
 
@@ -190,17 +193,18 @@ flowchart LR
 
 ### 6.2 インゲーム HUD
 
-- **残り時間表示**（通常モード） / **スピードメーター**（エンドレスモード）
-- **現在スコア**（加点・減点時のポップアップ演出があると望ましい）
-- **フィーバーゲージ**（通常・チュートリアルのみ）
-- **選択中プレゼントの色 UI**：画面右端に縦並び案（**最終レイアウトは UI 担当に一任**）
-- **照準（レティクル）**：家にカーソルが乗ったときに色やサイズが変わる等、ホーミング対象が分かるフィードバック
-- **集中線 UI**：フィーバー中のみ表示
+- **残り時間表示**（通常モード：表示秒数の変化時のみイベント更新） / **スピードメーター**（エンドレスモード）
+- **現在スコア**（加点・減点時の `ScorePopup` は `ObjectPool` ＋ **DOTween `Sequence`** で演出）
+- **フィーバーゲージ**（通常・チュートリアルのみ。フィーバー中の残り時間減少は `Update()` ポーリングせず **DOTween** で `FeverDuration` 秒かけて補間）
+- **選択中プレゼントの色 UI**：画面右端に縦並び案（**最終レイアウトは UI 担当に一任**）。切替演出に **DOTween** を活用
+- **照準（レティクル）**：`ThrowController` のホバー対象イベントを購読し（二重 Raycast しない）、ホーミング対象に乗ったときに **DOTween** で色やサイズを変化させる
+- **集中線 UI**：フィーバー中のみ表示（`CanvasGroup.alpha` を DOTween フェード）
 
 ### 6.3 ランキング仕様（優先実装）
 
 - モード別（Easy / Normal / Hard、余力で Endless）に **Top 5 ＋ プレイヤー名** をローカル保存する。
 - 保存方式：Symphony Framework v7.2.0 の **`Manuscript`**（`using SymphonyFramework.ManuscriptModule;`）を使用する（ランキングおよび BGM / SE 音量設定のローカル保存を統一）。
+  - モード別ランキングを `Dictionary<GameMode, List<RankingEntry>>` で保持する場合は、`Project Settings > SymphonyFramework > Manuscript` のローダーを既定の `JsonUtilityLoaderStrategy` から **`NewtonsoftLoaderStrategy`** へ切り替える（順位ソート・Top 5 抽出には **C# LINQ** を活用）。
 - **名前入力フロー**：
   - リザルト画面遷移時にスコアが対象モードの **Top 5 圏内** であれば名前入力欄を表示（例：最大10文字、未入力時は `SANTA` 等のデフォルト名）。
   - 圏外の場合は名前入力をスキップしてランキング表示のみ行う。
@@ -212,6 +216,10 @@ Symphony Framework v7.2.0 の **`Sonority`**（`using SymphonyFramework.Sonority
 ※ 自動生成の `AudioGroupTypeEnum` はグローバル名前空間にあるため、`using SymphonyFramework.Enum;` は書かない。
 
 - BGM / SE 音量設定 UI（タイトル画面等）は `Sonority.SetVolume(nameof(AudioGroupTypeEnum.BGM), volume)` / `SE` と連動させ、設定値をローカル保存する。
+- **連打 SE の Unity 6 `AudioRandomContainer` 活用**：
+  - `AudioManager` 内に SE 再生用 `AudioSource` を複数本（8〜12 本のリング配列または `ObjectPool<AudioSource>`）用意し、すべての `outputAudioMixerGroup` へ `Sonority.GetSource(nameof(AudioGroupTypeEnum.SE)).outputAudioMixerGroup` を設定する（`Sonority.SetVolume("SE", ...)` がそのまま効く）。
+  - 再生 API は Unity 6 の共通基底型 **`AudioResource`**（`using UnityEngine.Audio;`）を受け取る形に統一し、連打 SE（投擲音・配達成功音等）は **`AudioRandomContainer`**（複数クリップ＋ピッチ/音量ランダム揺らぎをノーコード設定）、単発 SE は `AudioClip` を同じメソッドで再生する。
+- **BGM 切替**：通常 ↔ フィーバー等の切替には **DOTween `DOFade`** または **`AudioMixer` Snapshot（`TransitionTo`）** で滑らかにフェードする。
 
 #### BGM（4種類）
 1. タイトル BGM
@@ -241,8 +249,18 @@ Symphony Framework v7.2.0 の **`Sonority`**（`using SymphonyFramework.Sonority
 - **クラス間連携**：Symphony Framework v7.2.0 正式 API **`Partitura`**（`using SymphonyFramework.PartituraModule;`）に統一する（シングルトン `Instance` や `[Obsolete]` の旧 `ServiceLocator` は使わない）。
   - 永続サービス（シーンを跨ぐ `IGameFlowManager` / `IAudioManager` 等）：`Partitura.Register<IGameFlowManager>(this, LifetimeEnum.Persistent);`
   - シーン内サービス（`InGameScene` 内の `IGameManager` / `IFeverController` 等）：`OnEnable()` で `Partitura.Register<IGameManager>(this, LifetimeEnum.Scene);`、`OnDisable()` で `Partitura.Unregister<IGameManager>(this);`
-  - 取得側：`Partitura.TryGet<IGameManager>(out var gm)` または `Partitura.WhenRegistered<IGameManager>(gm => ...)`
-- **シーン遷移**：`Attacca.LoadAsync(nameof(SceneListEnum.InGameScene), mode: LoadSceneMode.Single, ...)` を使用し、Build Settings 登録後に自動生成される `SceneListEnum` を参照する。
+  - 取得側：`PartituraReference<T>`（フィールドキャッシュ＋破棄時の自動再取得）を基本とし、単発参照には `Partitura.TryGet<T>(out var ...)` や `Partitura.WhenRegistered<T>(...)` を使う（毎フレーム `TryGet` を呼ばない）。
+- **シーン遷移**：`Attacca.LoadAsync(nameof(SceneListEnum.InGameScene), mode: LoadSceneMode.Single, ...)` を使用し、Build Settings 登録後に自動生成される `SceneListEnum` を参照する（同一シーンのリロード時は Unity 6 の `await SceneManager.LoadSceneAsync(...)` を使用）。
+- **Unity 機能・外部ライブラリ活用方針（自前スクリプトを減らすルール）**：
+  - **カメラ追従＆演出**：**Cinemachine 3**（`CinemachineBrain` + `CinemachineCamera` 1 台 + `CinemachineFollow`）で追従スクリプトを **0 行** にする（旧 `FollowCameraController` は削除）。フィーバー FOV は `FeverConfig.FovBonus` 参照＋**DOTween**、画面揺れは **`CinemachineImpulse`** を使用。
+  - **アニメーション使い分け（ハイブリッド）**：
+    - **定型ループ（サンタの浮遊揺れ）**：Unity 標準の **`Animator`（AnimationClip）** に任せ、スクリプトの `Mathf.Sin` 計算を削除。
+    - **動的補間・単発リアクション・UI 演出**：**DOTween (HOTween v2)** に統一（弾の `DOJump`、家の `DOPunchScale`/`DOShakeRotation`、`ScorePopup` の `Sequence`、レティクル、FOV・集中線・URP Volume・BGM フェード）。Symphony 内蔵の `Utility.Tween` とは混在させず、破棄／プール返却時の安全策として **`.SetLink(gameObject)` と `DOKill()`** を徹底する。
+  - **オブジェクト再利用**：弾・家・ScorePopup に **`UnityEngine.Pool.ObjectPool<T>`** を統一採用。
+  - **VFX 自動終了**：パーティクルは **`ParticleSystem` の `Stop Action`**（`Destroy` または `Callback` → `OnParticleSystemStopped` でプール返却）を使い、消滅タイマースクリプトを書かない。
+  - **ポストプロセス**：フィーバー疾走感・失敗時赤フラッシュ（赤 Vignette）に **URP Global `Volume`** を活用。
+  - **非同期処理**：旧来の `Coroutine` ではなく **Unity 6 標準 `Awaitable`**（`WaitForSecondsAsync` 等、`destroyCancellationToken` 渡し）＋ Symphony `Utility.Awaitable`（`WaitUntil` 等）を使用。
+  - **デバッグ・バランス調整**：有効化済みの **Symphony `Debug HUD`** をテストプレイ時のリアルタイム確認に活用。
 - **フォルダ構成**：
   - `Assets/Scripts/{Core,Player,Stage,Combat,UI,Audio,Data}/`（`Assets/Scripts/SymphonyFramework/` 配下は自動生成のため編集禁止）
   - `Assets/Prefabs/{Player,Stage,Projectiles,Houses,VFX,UI,Audio}/`
@@ -298,6 +316,8 @@ Symphony Framework v7.2.0 の **`Sonority`**（`using SymphonyFramework.Sonority
 2. **Kenney Input Prompts**
    - https://kenney.nl/assets/input-prompts
    - 用途：チュートリアル・操作説明のマウスアイコン（左クリック・右クリック・ホイール）
+3. **DOTween (HOTween v2)**（Unity Asset Store・常設無料）
+   - 用途：放物線投擲（`DOJump`）、家リアクション、ScorePopup、レティクル、FOV・UI・URP Volume・BGM フェード演出（`Assets/AssetStoreTools/` サブモジュールで共有）
 
 ### 各タスクで追加選定するアセット
 - 家のバリエーション用 3D モデル（種類ごとの得点差を出しやすいもの）
@@ -338,10 +358,10 @@ Symphony Framework v7.2.0 の **`Sonority`**（`using SymphonyFramework.Sonority
 
 | Role（GitHub Projects） | 主な担当タスク（番号） | 実装内容・成果物（例） | 主な作業シーン |
 | --- | --- | --- | --- |
-| **コア** | `[0-2]` `[1-1]` `[1-8]` `[2-1]` `[2-2]` `[2-8]` `[3-4]` `[4-3]` | 共通 Enum/Interface/ScriptableObject 基盤（最優先マージ）、`GameFlowManager`（永続・モード/結果保持・`Attacca` 遷移）、`GameManager`（インゲーム進行）、`FeverController`（ゲージ・自動発動・加速・統合連打）、難易度バランス調整、MVP 統合・α版統合＆最終ビルド提出 | `InGameScene.unity`（統合時） |
-| **移動・ステージ** | `[1-2]` `[1-3]` `[2-3]` `[2-4]` `[3-6]` | `SantaController`（自動直進）、`FollowCameraController`（斜め30度・フィーバー時 FOV 拡大＆集中線）、`StageLoopManager`（無限ループステージ）、Christmas Pack FREE 導入＆ステージ装飾、（余力：`EndlessController`） | `Work_Move.unity` |
-| **投擲・NPC** | `[1-4]` `[1-5]` `[1-6]` `[2-5]` `[2-7]` `[3-1]` | `ThrowController`＆`Projectile`（Raycast・煙突ホーミング・ホイール色切替・外れ落下）、`HouseTarget`（4状態・広め `SphereCollider`・点灯/消灯・色・種類別演出）、`HouseSpawner`（横幅ランダム複数列）、`TutorialController`（専用ステップ制）、`DeliveryFeedbackView`（星パーティクル・魔法・失敗演出） | `Work_Throw.unity` |
-| **UI・企画・素材** | `[0-3]` `[0-4]` `[0-5]` `[1-7]` `[3-2]` `[3-3]` `[3-5]` | 企画書作成＆提出、アセット/BGM/SE 選定、`TitleUI` / `InGameHUD` / `ResultUI`、照準レティクル＆選択色 UI（右端縦並び案・裁量）、`AudioManager`（BGM 4種＋SE＋`Sonority` 音量設定 UI）、`RankingManager`＆`RankingPanelUI`（`Manuscript` 保存・モード別 Top 5＋名前入力） | `TitleScene.unity` / `ResultScene.unity` / `Work_UI.unity` |
+| **コア** | `[0-2]` `[0-6]` `[1-1]` `[1-1改]` `[1-8]` `[2-1]` `[2-1改]` `[2-2]` `[2-8]` `[3-4]` `[4-3]` | 共通基盤（最優先マージ）、DOTween 導入共有、`GameFlowManager` / `GameManager` / `FeverController`（`Awaitable`・`PartituraReference`・`Dictionary` 活用）、難易度バランス調整（`Debug HUD` 活用）、MVP 統合・α版統合＆最終ビルド提出 | `InGameScene.unity`（統合時） |
+| **移動・ステージ** | `[1-2]` `[1-2改]` `[1-3]` `[1-3改]` `[2-3]` `[2-4]` `[3-6]` | `SantaController`（自動直進＋浮遊は `Animator` へ移行）、**Cinemachine 3** カメラ追従（旧 `FollowCameraController` 削除）、`FeverCameraEffect`（Cinemachine FOV＋`Impulse`＋URP `Volume`＋集中線）、`StageLoopManager`（無限ループステージ）、Christmas Pack FREE 導入＆ステージ装飾、（余力：`EndlessController`） | `Work_Move.unity` |
+| **投擲・NPC** | `[1-4]` `[1-5]` `[1-6]` `[2-5]` `[2-7]` `[3-1]` | `ThrowController`＆`Projectile`（`InputActionAsset` イベント駆動・単一 Raycast 公開・`ObjectPool`・DOTween `DOJump`）、`HouseTarget`（4状態・`MaterialPropertyBlock`・DOTween リアクション）、`HouseSpawner`（`ObjectPool` 横幅複数列）、`TutorialController`（`Awaitable` シーケンス）、`DeliveryFeedbackView`＆`ScorePopup`（`ParticleSystem.StopAction`・URP 赤 Vignette・DOTween `Sequence`） | `Work_Throw.unity` |
+| **UI・企画・素材** | `[0-3]` `[0-4]` `[0-5]` `[1-7]` `[3-2]` `[3-3]` `[3-5]` | 企画書作成＆提出、アセット/BGM/SE 選定、`TitleUI` / `InGameHUD` / `ResultUI`（DOTween ゲージ＆演出）、`ReticleUI`（`ThrowController` ホバー購読＋DOTween）＆選択色 UI、`AudioManager`（BGM 4種フェード＋Unity 6 `AudioRandomContainer`＋`Sonority` 音量設定 UI）、`RankingManager`＆`RankingPanelUI`（`Manuscript` `NewtonsoftLoaderStrategy`＋LINQ・モード別 Top 5＋名前入力） | `TitleScene.unity` / `ResultScene.unity` / `Work_UI.unity` |
 
 ### 連携をスムーズにするための約束事
 - **状態通知は `Partitura` ＋ C# イベント（`event Action<...>`）で繋ぐ**：`GameManager` が `OnScoreChanged` / `OnSelectedColorChanged` / `OnFeverChanged` / `OnDeliveryResult` 等を発火し、UI・カメラ・サウンド側が購読することで疎結合を保つ（`OnDisable()` で必ず購読解除）。
