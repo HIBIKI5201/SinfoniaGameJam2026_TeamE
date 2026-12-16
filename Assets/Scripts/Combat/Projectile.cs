@@ -1,11 +1,6 @@
 using SymphonyFramework.PartituraModule;
 using UnityEngine;
 
-// [1-4] 煙突ホーミング弾&外れ落下弾
-// 配置: Assets/Scripts/Combat/Projectile.cs (namespaceなし)
-// プレハブ: Assets/Prefabs/Projectiles/PresentProjectile.prefab
-//           Assets/Prefabs/Projectiles/SleepMagicProjectile.prefab
-//           Assets/Prefabs/Projectiles/FeverPresentProjectile.prefab
 public class Projectile : MonoBehaviour
 {
     private ThrowActionType _actionType;
@@ -88,7 +83,7 @@ public class Projectile : MonoBehaviour
             endPosition = _groundTargetPosition;
         }
 
-        // 軽い放物線: 直線補間 + 山なりの高さ
+        // 水平当社
         Vector3 position = Vector3.Lerp(_startPosition, endPosition, t);
         position.y += _arcHeight * 4f * t * (1f - t);
 

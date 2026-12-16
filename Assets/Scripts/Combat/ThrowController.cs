@@ -3,29 +3,16 @@ using SymphonyFramework.PartituraModule;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// [1-4] マウス照準(Raycast)・煙突ホーミング投擲&ホイール色切替
-// 配置: Assets/Scripts/Combat/ThrowController.cs (namespaceなし)
-//
-// 操作: 左クリック=プレゼント / 右クリック=眠りの魔法 / ホイール=色変更
-// (企画書3ページ目で確認済み。初期メモの左右とは逆なので注意)
-//
-// 前提としている既存API(実物と名前が違う場合はここを直す):
-//   Partitura.TryGet<IGameManager>(out var gm) / Partitura.TryGet<IFeverController>(out var fc)
-//   IGameManager: bool IsPlaying / PresentColor SelectedColor /
-//                 void CycleSelectedColor(int direction) / void ReportMiss()
-//   IFeverController: bool IsFeverActive
-//   IHouseTarget: bool CanAcceptAction(ThrowActionType) / void ReserveDelivery() /
-//                 Transform ChimneyPoint / void ReceiveProjectile(ThrowActionType, PresentColor)
 public class ThrowController : MonoBehaviour
 {
     [Header("参照")]
-    [SerializeField] private Camera _targetCamera;      // 空ならCamera.mainを使う
+    [SerializeField] private Camera _targetCamera;      
     [SerializeField] private Transform _throwOrigin;    // 空ならこのオブジェクトの位置から投げる
 
     [Header("弾プレハブ(Projectileが付いていること)")]
-    [SerializeField] private Projectile _presentPrefab;       // PresentProjectile.prefab
-    [SerializeField] private Projectile _sleepMagicPrefab;    // SleepMagicProjectile.prefab
-    [SerializeField] private Projectile _feverPresentPrefab;  // FeverPresentProjectile.prefab
+    [SerializeField] private Projectile _presentPrefab;       
+    [SerializeField] private Projectile _sleepMagicPrefab;   
+    [SerializeField] private Projectile _feverPresentPrefab;  
 
     [Header("レイヤー(空なら Target / Ground を名前で探す)")]
     [SerializeField] private LayerMask _targetLayerMask;
@@ -40,12 +27,12 @@ public class ThrowController : MonoBehaviour
     [SerializeField] private float _sleepMagicArcHeight = 1.0f;
 
     [Header("ホイール")]
-    [SerializeField] private float _wheelCooldown = 0.08f; // 2色飛び防止(0.05〜0.1秒)
+    [SerializeField] private float _wheelCooldown = 0.08f; // 2色飛び防止
 
     [Header("単体テスト用(GameManagerがいないときだけ使う)")]
     [SerializeField] private PresentColor _testSelectedColor;
 
-    // 投擲SE用。サウンド担当はこれを購読する
+    // 投擲SE用。サウンド担当はこれを
     public event Action<ThrowActionType> OnThrow;
 
     // 色切替SE用。Easy・フィーバー中は発火しない
@@ -108,7 +95,7 @@ public class ThrowController : MonoBehaviour
 
         HandleWheel(mouse);
 
-        // 長押し連射はしない。押した瞬間だけ
+        // 長押し連射はしない。
         if (mouse.leftButton.wasPressedThisFrame)
         {
             ThrowActionType actionType = IsFeverActive
@@ -144,8 +131,6 @@ public class ThrowController : MonoBehaviour
             return;
         }
 
-        // TODO: Easy(有効色1色)のときもここでreturnする。
-        //       有効色数や難易度をIGameManagerから取る方法が分かり次第、条件を追加すること。
 
         if (Time.time < _nextWheelTime)
         {
