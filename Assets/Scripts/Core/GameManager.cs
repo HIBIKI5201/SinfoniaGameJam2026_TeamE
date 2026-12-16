@@ -1,5 +1,5 @@
 using System;
-using System.Collections;
+using System.Collections.Generic;
 using SymphonyFramework.PartituraModule;
 using UnityEngine;
 
@@ -36,17 +36,21 @@ public class GameManager : MonoBehaviour, IGameManager
     [Min(0f)]
     [SerializeField] private float _resultTransitionDelay = 0f;
 
+    private readonly PartituraReference<IFeverController> _feverControllerRef = new();
+    private readonly PartituraReference<IGameFlowManager> _gameFlowManagerRef = new();
+    private readonly Dictionary<GameMode, DifficultyConfig> _difficultyConfigMap = new();
+
     private GameMode _currentMode;
     private DifficultyConfig _currentDifficulty;
     private int _currentScore;
     private int _successCount;
     private int _failureCount;
     private float _remainingTime;
+    private int _lastNotifiedRemainingSeconds = -1;
     private bool _hasTimeLimit;
     private PresentColor _selectedColor = PresentColor.Red;
     private int _selectedColorIndex;
     private bool _isPlaying;
-    private Coroutine _resultTransitionCoroutine;
 
     /// <summary>現在プレイ中の難易度設定。</summary>
     public DifficultyConfig CurrentDifficulty => _currentDifficulty;
@@ -74,7 +78,7 @@ public class GameManager : MonoBehaviour, IGameManager
                 ? _currentDifficulty.BaseScrollSpeed
                 : _fallbackScrollSpeed;
 
-            float speedMultiplier = Partitura.TryGet<IFeverController>(out IFeverController feverController)
+            float speedMultiplier = _feverControllerRef.TryGet(out IFeverController feverController)
                 ? feverController.SpeedMultiplier
                 : 1f;
 
@@ -100,6 +104,11 @@ public class GameManager : MonoBehaviour, IGameManager
     /// <summary>プレイ終了時に発火する（今回のプレイ結果）。</summary>
     public event Action<GameResultData> OnGameFinished;
 
+    private void Awake()
+    {
+        BuildDifficultyConfigMap();
+    }
+
     private void OnEnable()
     {
         Partitura.Register<IGameManager>(this, LifetimeEnum.Scene);
@@ -107,12 +116,6 @@ public class GameManager : MonoBehaviour, IGameManager
 
     private void OnDisable()
     {
-        if (_resultTransitionCoroutine != null)
-        {
-            StopCoroutine(_resultTransitionCoroutine);
-            _resultTransitionCoroutine = null;
-        }
-
         Partitura.Unregister<IGameManager>(this);
     }
 
@@ -129,7 +132,14 @@ public class GameManager : MonoBehaviour, IGameManager
         }
 
         _remainingTime = Mathf.Max(0f, _remainingTime - Time.deltaTime);
-        OnRemainingTimeChanged?.Invoke(_remainingTime);
+
+        // 表示秒数が変化したときだけ通知し、UIの毎フレーム更新やSE重複を防ぐ
+        int displaySeconds = Mathf.CeilToInt(_remainingTime);
+        if (displaySeconds != _lastNotifiedRemainingSeconds)
+        {
+            _lastNotifiedRemainingSeconds = displaySeconds;
+            OnRemainingTimeChanged?.Invoke(displaySeconds);
+        }
 
         if (_remainingTime <= 0f)
         {
@@ -150,7 +160,7 @@ public class GameManager : MonoBehaviour, IGameManager
         }
 
         // フィーバー中は全統合スペシャルプレゼントのため色切り替えを無効にする
-        if (Partitura.TryGet<IFeverController>(out IFeverController feverController) && feverController.IsFeverActive)
+        if (_feverControllerRef.TryGet(out IFeverController feverController) && feverController.IsFeverActive)
         {
             return;
         }
@@ -188,7 +198,7 @@ public class GameManager : MonoBehaviour, IGameManager
         OnScoreChanged?.Invoke(_currentScore, addScore);
         OnDeliveryResult?.Invoke(true, addScore);
 
-        if (Partitura.TryGet<IFeverController>(out IFeverController feverController))
+        if (_feverControllerRef.TryGet(out IFeverController feverController))
         {
             feverController.NotifyDeliverySuccess();
         }
@@ -212,7 +222,7 @@ public class GameManager : MonoBehaviour, IGameManager
         OnScoreChanged?.Invoke(_currentScore, actualDelta);
         OnDeliveryResult?.Invoke(false, actualDelta);
 
-        if (Partitura.TryGet<IFeverController>(out IFeverController feverController))
+        if (_feverControllerRef.TryGet(out IFeverController feverController))
         {
             feverController.NotifyDeliveryFailure();
         }
@@ -254,7 +264,7 @@ public class GameManager : MonoBehaviour, IGameManager
     private void InitializeGame()
     {
         // GameFlowManager が未登録（InGameScene 直接起動時）はデフォルトモードで開始する
-        _currentMode = Partitura.TryGet<IGameFlowManager>(out IGameFlowManager flowManager)
+        _currentMode = _gameFlowManagerRef.TryGet(out IGameFlowManager flowManager)
             ? flowManager.SelectedMode
             : _defaultDebugMode;
 
@@ -275,6 +285,7 @@ public class GameManager : MonoBehaviour, IGameManager
             : _fallbackTimeLimit;
         _hasTimeLimit = timeLimit > 0f;
         _remainingTime = _hasTimeLimit ? timeLimit : 0f;
+        _lastNotifiedRemainingSeconds = Mathf.CeilToInt(_remainingTime);
 
         _selectedColorIndex = 0;
         if (_currentDifficulty != null
@@ -292,31 +303,42 @@ public class GameManager : MonoBehaviour, IGameManager
 
         // UI 等が初期表示を同期できるよう開始時の状態を通知する
         OnScoreChanged?.Invoke(_currentScore, 0);
-        OnRemainingTimeChanged?.Invoke(_remainingTime);
+        OnRemainingTimeChanged?.Invoke(_lastNotifiedRemainingSeconds);
         OnSelectedColorChanged?.Invoke(_selectedColor);
     }
 
     /// <summary>
-    /// 指定したゲームモードに対応する DifficultyConfig を検索する。
+    /// Inspector に設定された DifficultyConfig 配列から検索用 Dictionary を構築する。
+    /// </summary>
+    private void BuildDifficultyConfigMap()
+    {
+        _difficultyConfigMap.Clear();
+
+        if (_difficultyConfigs == null)
+        {
+            return;
+        }
+
+        foreach (DifficultyConfig config in _difficultyConfigs)
+        {
+            if (config != null)
+            {
+                _difficultyConfigMap[config.GameMode] = config;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 指定したゲームモードに対応する DifficultyConfig を取得する。
     /// 見つからない場合はフォールバック設定を返す。
     /// </summary>
     /// <param name="mode">検索するゲームモード。</param>
     /// <returns>一致した DifficultyConfig（見つからない場合は _fallbackDifficulty）。</returns>
     private DifficultyConfig FindDifficultyConfig(GameMode mode)
     {
-        if (_difficultyConfigs != null)
-        {
-            for (int i = 0; i < _difficultyConfigs.Length; i++)
-            {
-                DifficultyConfig config = _difficultyConfigs[i];
-                if (config != null && config.GameMode == mode)
-                {
-                    return config;
-                }
-            }
-        }
-
-        return _fallbackDifficulty;
+        return _difficultyConfigMap.TryGetValue(mode, out DifficultyConfig config)
+            ? config
+            : _fallbackDifficulty;
     }
 
     /// <summary>
@@ -348,7 +370,7 @@ public class GameManager : MonoBehaviour, IGameManager
 
         if (_resultTransitionDelay > 0f)
         {
-            _resultTransitionCoroutine = StartCoroutine(GoToResultAfterDelay(result));
+            _ = TransitionToResultAfterDelayAsync(result);
         }
         else
         {
@@ -357,13 +379,25 @@ public class GameManager : MonoBehaviour, IGameManager
     }
 
     /// <summary>
-    /// 指定秒数だけ待機してからリザルトシーンへ遷移する。
+    /// Unity 6 標準 Awaitable を使って指定秒数待機してからリザルトシーンへ遷移する。
     /// </summary>
     /// <param name="result">リザルトシーンへ渡すプレイ結果。</param>
-    private IEnumerator GoToResultAfterDelay(GameResultData result)
+    private async Awaitable TransitionToResultAfterDelayAsync(GameResultData result)
     {
-        yield return new WaitForSeconds(_resultTransitionDelay);
-        _resultTransitionCoroutine = null;
+        try
+        {
+            await Awaitable.WaitForSecondsAsync(_resultTransitionDelay, destroyCancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (!isActiveAndEnabled)
+        {
+            return;
+        }
+
         TransitionToResult(result);
     }
 
@@ -373,7 +407,7 @@ public class GameManager : MonoBehaviour, IGameManager
     /// <param name="result">リザルトシーンへ渡すプレイ結果。</param>
     private void TransitionToResult(GameResultData result)
     {
-        if (Partitura.TryGet<IGameFlowManager>(out IGameFlowManager flowManager))
+        if (_gameFlowManagerRef.TryGet(out IGameFlowManager flowManager))
         {
             flowManager.GoToResult(result);
         }

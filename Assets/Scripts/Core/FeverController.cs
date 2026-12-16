@@ -36,6 +36,8 @@ public class FeverController : MonoBehaviour, IFeverController
     [Min(0f)]
     [SerializeField] private float _fallbackFovBonus = 12f;
 
+    private readonly PartituraReference<IGameManager> _gameManagerRef = new();
+
     private bool _isFeverActive;
     private int _currentGauge;
     private float _remainingFeverTime;
@@ -46,7 +48,7 @@ public class FeverController : MonoBehaviour, IFeverController
         get
         {
             // 初期化順（Start 順）に依存せず DifficultyConfig の設定を反映する
-            if (Partitura.TryGet<IGameManager>(out IGameManager gameManager)
+            if (_gameManagerRef.TryGet(out IGameManager gameManager)
                 && gameManager.CurrentDifficulty != null)
             {
                 return gameManager.CurrentDifficulty.IsFeverEnabled;
@@ -86,6 +88,11 @@ public class FeverController : MonoBehaviour, IFeverController
     /// <summary>フィーバーの残り時間（秒）。非フィーバー時は 0。</summary>
     public float RemainingFeverTime => _remainingFeverTime;
 
+    /// <summary>フィーバーの持続時間（秒）。UI のゲージ演出等に使用する。</summary>
+    public float FeverDuration => Mathf.Max(
+        0.1f,
+        _feverConfig != null ? _feverConfig.Duration : _fallbackDuration);
+
     /// <summary>現在のスクロール速度倍率（通常時は 1.0）。</summary>
     public float SpeedMultiplier
     {
@@ -124,10 +131,6 @@ public class FeverController : MonoBehaviour, IFeverController
         0,
         _feverConfig != null ? _feverConfig.FailureGaugePenalty : _fallbackFailureGaugePenalty);
 
-    private float FeverDuration => Mathf.Max(
-        0.1f,
-        _feverConfig != null ? _feverConfig.Duration : _fallbackDuration);
-
     private void OnEnable()
     {
         Partitura.Register<IFeverController>(this, LifetimeEnum.Scene);
@@ -162,7 +165,7 @@ public class FeverController : MonoBehaviour, IFeverController
         }
 
         // インゲームが終了したらフィーバーも終了して演出・速度倍率を元に戻す
-        if (Partitura.TryGet<IGameManager>(out IGameManager gameManager) && !gameManager.IsPlaying)
+        if (_gameManagerRef.TryGet(out IGameManager gameManager) && !gameManager.IsPlaying)
         {
             EndFever();
             return;
