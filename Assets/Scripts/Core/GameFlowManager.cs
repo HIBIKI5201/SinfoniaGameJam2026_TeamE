@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 /// シーンを跨いでゲーム全体の流れ（選択モード・結果保持・シーン遷移）を管理するクラス。
 /// Partitura に LifetimeEnum.Persistent で登録され、重複生成時は自動で破棄される。
 /// </summary>
+[DefaultExecutionOrder(-100)]
 public class GameFlowManager : MonoBehaviour, IGameFlowManager
 {
     [Header("初期設定")]

@@ -7,6 +7,7 @@ using UnityEngine;
 /// インゲーム中の進行（スコア・残り時間・選択色・スクロール速度・配達判定・終了処理）を管理するクラス。
 /// Partitura に LifetimeEnum.Scene で登録される。
 /// </summary>
+[DefaultExecutionOrder(-50)]
 public class GameManager : MonoBehaviour, IGameManager
 {
     [Header("難易度設定")]
