@@ -1,15 +1,11 @@
 using System.Collections.Generic;
+using DG.Tweening;
 using SymphonyFramework.PartituraModule;
 using UnityEngine;
 using UnityEngine.Pool;
 using Random = UnityEngine.Random;
 
-/// <summary>
-/// 家の生成・再利用 [1-6]。
-/// サンタの前進（Z）に合わせて、横幅全体の複数列へランダムに家を並べ、
-/// 通り過ぎた家は ObjectPool へ返却して再利用する。
-/// 距離ベース生成なので、加速時でも家の密度が変わらない。
-/// </summary>
+
 public class HouseSpawner : MonoBehaviour
 {
     [Header("参照")]
@@ -64,10 +60,7 @@ public class HouseSpawner : MonoBehaviour
     private float _nextSpawnZ;
     private bool _warnedNoHouseData;
 
-    /// <summary>
-    /// 通常ランダム生成を行うかどうか。
-    /// Tutorial / Endless では false にして専用コントローラーに委譲する。
-    /// </summary>
+
     public bool IsSpawningEnabled { get; private set; } = true;
 
     /// <summary>通常ランダム生成の ON/OFF を切り替える。</summary>
@@ -268,7 +261,7 @@ public class HouseSpawner : MonoBehaviour
             },
             actionOnRelease: house =>
             {
-                // TODO: DOTween 参照が解決したら、ここで DOKill() して演出を止める。
+                house.transform.DOKill();
                 house.gameObject.SetActive(false);
             },
             actionOnDestroy: house =>

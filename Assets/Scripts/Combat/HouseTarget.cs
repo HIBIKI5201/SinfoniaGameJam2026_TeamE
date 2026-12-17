@@ -1,4 +1,5 @@
 using System;
+using DG.Tweening;
 using SymphonyFramework.PartituraModule;
 using UnityEngine;
 
@@ -19,6 +20,9 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
     [SerializeField] private Transform _chimneyPoint;
 
     [Header("見た目（任意・未設定でも動く）")]
+    [Tooltip("弾み・揺れ演出で動かす見た目ルート。プール再利用時に初期姿勢へ戻す")]
+    [SerializeField] private Transform _visualRoot;
+
     [Tooltip("電気ONのときに表示する窓など")]
     [SerializeField] private GameObject _lightOnObject;
 
@@ -56,18 +60,31 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
     /// <summary>状態が変わったときに発火する（変更後の状態）。演出・SE用。</summary>
     public event Action<HouseState> OnStateChanged;
 
+    private MaterialPropertyBlock _propertyBlock;
+    private Vector3 _visualInitialPosition;
+    private Quaternion _visualInitialRotation;
+    private Vector3 _visualInitialScale;
+    private bool _visualInitialCached;
+
     private void Awake()
     {
+        CacheVisualInitial();
         CurrentState = _initialState;
         IsPendingDelivery = false;
         ApplyVisuals();
     }
 
+    /// <summary>
+    /// 生成側（HouseSpawner 等）が色と初期状態を指定するための初期化。
+    /// Awake より後に呼んでもよい。
+    /// </summary>
     public void Initialize(PresentColor requiredColor, HouseState initialState)
     {
         _requiredColor = requiredColor;
         CurrentState = initialState;
         IsPendingDelivery = false;
+        if (_visualRoot != null) _visualRoot.DOKill();
+        ResetVisualTransform();
         ApplyVisuals();
     }
 
@@ -159,6 +176,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
     {
         SetState(HouseState.Delivered);
         PlayParticle(_successParticle);
+        if (_visualRoot != null) _visualRoot.DOPunchScale(Vector3.one * 0.2f, 0.35f, 6, 0.6f).SetLink(gameObject);
 
         int score = _houseData != null ? _houseData.DeliveryScore : 100;
         if (Partitura.TryGet<IGameManager>(out var gameManager))
@@ -170,6 +188,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
     private void DeliverFailure()
     {
         SetState(HouseState.Failed);
+        if (_visualRoot != null) _visualRoot.DOShakeRotation(0.4f, new Vector3(0f, 0f, 12f), 12, 90f).SetLink(gameObject);
 
         int penalty = _houseData != null ? _houseData.FailurePenalty : 50;
         if (Partitura.TryGet<IGameManager>(out var gameManager))
@@ -211,9 +230,40 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
 
         if (_requiredColorRenderer != null)
         {
-            // マテリアルを共有しないよう、インスタンス側の色だけ変える。
-            _requiredColorRenderer.material.color = ToUnityColor(_requiredColor);
+            // renderer.material は複製が増えるため使わない。
+            // MaterialPropertyBlock で、この家だけ色を変える。
+            _propertyBlock ??= new MaterialPropertyBlock();
+            _requiredColorRenderer.GetPropertyBlock(_propertyBlock);
+            _propertyBlock.SetColor("_BaseColor", ToUnityColor(_requiredColor));
+            _propertyBlock.SetColor("_Color", ToUnityColor(_requiredColor));
+            _requiredColorRenderer.SetPropertyBlock(_propertyBlock);
         }
+    }
+
+    private void CacheVisualInitial()
+    {
+        if (_visualRoot == null || _visualInitialCached)
+        {
+            return;
+        }
+
+        _visualInitialPosition = _visualRoot.localPosition;
+        _visualInitialRotation = _visualRoot.localRotation;
+        _visualInitialScale = _visualRoot.localScale;
+        _visualInitialCached = true;
+    }
+
+    private void ResetVisualTransform()
+    {
+        CacheVisualInitial();
+        if (_visualRoot == null)
+        {
+            return;
+        }
+
+        _visualRoot.localPosition = _visualInitialPosition;
+        _visualRoot.localRotation = _visualInitialRotation;
+        _visualRoot.localScale = _visualInitialScale;
     }
 
     private static void PlayParticle(ParticleSystem particle)

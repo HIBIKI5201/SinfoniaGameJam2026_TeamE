@@ -280,7 +280,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 78ffd6fbbcbbbdc4cbcd03491f273cee, type: 2}
   - {fileID: 11400000, guid: 2d2e6a3f37c703f4884cdbc5b67a9e2a, type: 2}
   - {fileID: 11400000, guid: 90f4c84074a5a0544a3df8dd935ea37a, type: 2}
-  _spawnAheadDistance: 27
+  _spawnAheadDistance: 30
   _spawnIntervalZ: 9
   _spawnWidthMin: -10
   _spawnWidthMax: 10
@@ -391,13 +391,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1126379042}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: -10}
+  m_LocalRotation: {x: 0.23727876, y: -0, z: -0, w: 0.9714416}
+  m_LocalPosition: {x: 0, y: 5.81, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 27.452, y: 0, z: 0}
 --- !u!114 &1126379046
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -556,6 +556,10 @@ PrefabInstance:
     - target: {fileID: 4894012804215941560, guid: 67ea71a2b8cfce746936ab612ac65d31, type: 3}
       propertyPath: m_Name
       value: HouseSmall
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894012804215941560, guid: 67ea71a2b8cfce746936ab612ac65d31, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
