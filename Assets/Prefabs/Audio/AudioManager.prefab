@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4556471026421907176
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 186752126677404509}
+  - component: {fileID: 4237754990136833529}
+  m_Layer: 0
+  m_Name: AudioManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &186752126677404509
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4556471026421907176}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0, y: -0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4237754990136833529
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4556471026421907176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c4f0309447bb084c8e9d1e8e20bc112, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  _titleBgm: {fileID: 8300000, guid: 5ed1137098ec1ed44a9c4a241088b105, type: 3}
+  _inGameBgm: {fileID: 8300000, guid: 27485d0cd65b07545b52928b1cf167d1, type: 3}
+  _feverBgm: {fileID: 8300000, guid: 897c4c8360f40ab4b9e8220951872e60, type: 3}
+  _resultBgm: {fileID: 8300000, guid: b1a5ff8886ae6d34ab3a174ea4aa06a5, type: 3}
+  _defaultBgmFadeDuration: 0.5
+  _autoPlaySceneBgm: 1
+  _throwPresentSe: {fileID: 0}
+  _throwFeverPresentSe: {fileID: 0}
+  _throwSleepMagicSe: {fileID: 0}
+  _sleepMagicHitSe: {fileID: 0}
+  _colorSwitchSe: {fileID: 0}
+  _deliverySuccessSe: {fileID: 0}
+  _deliveryFailureSe: {fileID: 0}
+  _missDropSe: {fileID: 0}
+  _feverStartSe: {fileID: 0}
+  _feverEndSe: {fileID: 0}
+  _countdownTickSe: {fileID: 0}
+  _timeUpSe: {fileID: 0}
+  _uiHoverSe: {fileID: 0}
+  _uiClickSe: {fileID: 0}
+  _resultShowSe: {fileID: 0}
+  _rankingRecordSe: {fileID: 0}
+  _seSourcePoolSize: 10
+  _countdownWarningSeconds: 5
+  _defaultMasterVolume: 1
+  _defaultBgmVolume: 0.8
+  _defaultSeVolume: 0.8
