@@ -5951,6 +5951,10 @@ PrefabInstance:
       propertyPath: _defaultDebugMode
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7885102633961978145, guid: bcfbcd7a0c19bdb48b024a8444932927, type: 3}
+      propertyPath: _fallbackDifficulty
+      value: 
+      objectReference: {fileID: 11400000, guid: 9a618d43b46295b488a6591c0b590d64, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -74,6 +74,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
 
     private void Awake()
     {
+        if (_visualRoot == null) _visualRoot = transform.Find("Visual");
         CacheVisualInitial();
         CurrentState = _initialState;
         IsPendingDelivery = false;
@@ -183,7 +184,16 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
     {
         SetState(HouseState.Delivered);
         PlayParticle(_successParticle);
-        if (_visualRoot != null) _visualRoot.DOPunchScale(Vector3.one * 0.2f, 0.35f, 6, 0.6f).SetLink(gameObject);
+        if (_visualRoot != null)
+        {
+            // 大喜び：ジャンプ＋1回転＋ぷるぷる。
+            _visualRoot.DOKill();
+            var seq = DOTween.Sequence().SetLink(gameObject);
+            seq.Append(_visualRoot.DOLocalJump(_visualRoot.localPosition, 0.7f, 1, 0.55f));
+            seq.Join(_visualRoot.DOLocalRotate(new Vector3(0f, 360f, 0f), 0.55f, RotateMode.LocalAxisAdd).SetEase(Ease.OutCubic));
+            seq.Append(_visualRoot.DOPunchScale(Vector3.one * 0.35f, 0.4f, 8, 0.7f));
+            seq.OnComplete(ResetVisualTransform);
+        }
 
         int score = _houseData != null ? _houseData.DeliveryScore : 100;
         if (Partitura.TryGet<IGameManager>(out var gameManager))
@@ -196,7 +206,16 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
     private void DeliverFailure()
     {
         SetState(HouseState.Failed);
-        if (_visualRoot != null) _visualRoot.DOShakeRotation(0.4f, new Vector3(0f, 0f, 12f), 12, 90f).SetLink(gameObject);
+        if (_visualRoot != null)
+        {
+            // 大失敗：激しく震えて、ぺしゃんこになって、傾いて止まる。
+            _visualRoot.DOKill();
+            var seq = DOTween.Sequence().SetLink(gameObject);
+            seq.Append(_visualRoot.DOShakeRotation(0.5f, new Vector3(0f, 0f, 25f), 20, 90f));
+            seq.Join(_visualRoot.DOPunchScale(new Vector3(0.3f, -0.35f, 0.3f), 0.5f, 10, 0.8f));
+            seq.Append(_visualRoot.DOLocalRotate(new Vector3(0f, 0f, 65f), 0.35f).SetEase(Ease.OutBounce));
+            seq.Join(_visualRoot.DOLocalMoveY(_visualInitialPosition.y - 0.25f, 0.35f));
+        }
 
         int penalty = _houseData != null ? _houseData.FailurePenalty : 50;
         if (Partitura.TryGet<IGameManager>(out var gameManager))

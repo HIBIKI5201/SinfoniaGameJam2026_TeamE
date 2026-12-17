@@ -57,7 +57,12 @@ public class TutorialController : MonoBehaviour
         _guideUi.Show("🎉 おめでとう！チュートリアルクリア！！ 🎉");
         await Awaitable.WaitForSecondsAsync(2f, ct);
         await WaitUntilAsync(() => Mouse.current == null || !Mouse.current.leftButton.isPressed, ct, 3600f);
-        _guideUi.Show("🎉 おめでとう！チュートリアルクリア！！ 🎉\nクリックでタイトルに戻る");
+        _guideUi.Show("🎉 おめでとう！チュートリアルクリア！！" +
+            "" +
+            "" +
+            "" +
+            "" +
+            " 🎉\nクリックでタイトルに戻る");
         await WaitUntilAsync(() => Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame, ct, 3600f);
         if (Partitura.TryGet<IGameFlowManager>(out var flow)) flow.GoToTitle();
     }

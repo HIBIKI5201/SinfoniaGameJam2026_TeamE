@@ -22,6 +22,10 @@ public class DeliveryFeedbackView : MonoBehaviour
     private UnityEngine.Pool.ObjectPool<ScorePopup> _popupPool;
     private Tween _failFlashTween;
 
+    /// <summary>
+    /// シーンに置き忘れても動くよう、無ければ自動で作る。
+    /// 本番シーン（InGameScene等）を触らなくてよい。
+    /// </summary>
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void EnsureInstance()
     {
@@ -65,7 +69,7 @@ public class DeliveryFeedbackView : MonoBehaviour
     public void PlaySuccess(Vector3 position, int score, bool isFever = false)
     {
         SpawnVfx(_starDeliveryVfxPrefab, position, isFever ? 1.6f : 1f,
-            new Color(1f, 0.85f, 0.2f), 24, 3.5f, 0.2f);
+            new Color(2.5f, 2f, 0.5f), 300, 5.5f, 0.55f, true);
         ShowPopup(position, $"+{score}", new Color(1f, 0.85f, 0.2f));
     }
 
@@ -80,7 +84,7 @@ public class DeliveryFeedbackView : MonoBehaviour
     public void PlayFail(Vector3 position, int penalty)
     {
         SpawnVfx(_failVfxPrefab, position, 1f,
-            new Color(0.9f, 0.2f, 0.2f), 20, 2.5f, 0.6f);
+            new Color(2.5f, 0.3f, 0.3f), 260, 2f, 0.35f);
         ShowPopup(position, $"-{penalty}", new Color(1f, 0.25f, 0.25f));
         PlayFailFlash();
     }
@@ -102,12 +106,12 @@ public class DeliveryFeedbackView : MonoBehaviour
     }
 
     private void SpawnVfx(GameObject prefab, Vector3 position, float scale,
-        Color fallbackColor, int fallbackCount, float fallbackSpeed, float fallbackGravity)
+        Color fallbackColor, int fallbackCount, float fallbackSpeed, float fallbackGravity, bool upward = false)
     {
         if (prefab == null)
         {
             // Prefab未作成でも色付きパーティクルを自動生成する（後でPrefabを入れればそちらが優先）
-            CreateFallbackVfx(position, scale, fallbackColor, fallbackCount, fallbackSpeed, fallbackGravity);
+            CreateFallbackVfx(position, scale, fallbackColor, fallbackCount, fallbackSpeed, fallbackGravity, upward);
             return;
         }
         var instance = Instantiate(prefab, position, Quaternion.identity);
@@ -120,7 +124,7 @@ public class DeliveryFeedbackView : MonoBehaviour
     }
 
     private void CreateFallbackVfx(Vector3 position, float scale, Color color,
-        int count, float speed, float gravity)
+        int count, float speed, float gravity, bool upward = false)
     {
         var vfxObject = new GameObject("FeedbackVfx");
         vfxObject.transform.position = position;
@@ -131,9 +135,9 @@ public class DeliveryFeedbackView : MonoBehaviour
         var main = particles.main;
         main.duration = 0.6f;
         main.loop = false;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.9f);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.6f);
         main.startSpeed = speed;
-        main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.16f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.16f);
         main.startColor = color;
         main.gravityModifier = gravity;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
@@ -144,8 +148,19 @@ public class DeliveryFeedbackView : MonoBehaviour
         emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
 
         var shape = particles.shape;
-        shape.shapeType = ParticleSystemShapeType.Sphere;
-        shape.radius = 0.25f;
+        if (upward)
+        {
+            // 正解は最初に上へ舞い上がってから雪みたいに降る。
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 35f;
+            shape.radius = 0.5f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+        }
+        else
+        {
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.8f;
+        }
 
         var colorOverLifetime = particles.colorOverLifetime;
         colorOverLifetime.enabled = true;
@@ -162,6 +177,15 @@ public class DeliveryFeedbackView : MonoBehaviour
         if (shader != null) renderer.material = new Material(shader);
 
         particles.Play();
+
+        // 家全体が一瞬光るライトも足す。
+        var flash = vfxObject.AddComponent<Light>();
+        flash.type = LightType.Point;
+        flash.color = new Color(Mathf.Min(color.r, 1f), Mathf.Min(color.g, 1f), Mathf.Min(color.b, 1f));
+        flash.intensity = 60f;
+        flash.range = 12f;
+        DOTween.To(() => flash.intensity, v => flash.intensity = v, 0f, 0.6f).SetLink(vfxObject);
+
         Destroy(vfxObject, 1.5f);
     }
 
