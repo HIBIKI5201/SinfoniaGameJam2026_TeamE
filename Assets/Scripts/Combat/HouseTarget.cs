@@ -3,6 +3,12 @@ using DG.Tweening;
 using SymphonyFramework.PartituraModule;
 using UnityEngine;
 
+/// <summary>
+/// 配達対象となる家 [1-5]。
+/// 電気ON（Awake・悪い子）／電気OFF（Sleeping・良い子）の状態と、
+/// 欲しいプレゼントの色を持ち、着弾に応じて状態遷移する。
+/// スコア計算は行わず、IGameManager へ報告だけを行う。
+/// </summary>
 public class HouseTarget : MonoBehaviour, IHouseTarget
 {
     [Header("家の設定")]
@@ -237,8 +243,11 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
             // MaterialPropertyBlock で、この家だけ色を変える。
             _propertyBlock ??= new MaterialPropertyBlock();
             _requiredColorRenderer.GetPropertyBlock(_propertyBlock);
-            _propertyBlock.SetColor("_BaseColor", ToUnityColor(_requiredColor));
-            _propertyBlock.SetColor("_Color", ToUnityColor(_requiredColor));
+            Color markerColor = ToUnityColor(_requiredColor);
+            _propertyBlock.SetColor("_BaseColor", markerColor);
+            _propertyBlock.SetColor("_Color", markerColor);
+            // マテリアル側で Emission を有効にしておくと、色マーカーが強く光って判別しやすくなる。
+            _propertyBlock.SetColor("_EmissionColor", markerColor * 2.5f);
             _requiredColorRenderer.SetPropertyBlock(_propertyBlock);
         }
     }

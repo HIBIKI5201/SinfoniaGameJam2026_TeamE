@@ -5666,6 +5666,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1618119936}
   - component: {fileID: 1618119935}
+  - component: {fileID: 1618119937}
   m_Layer: 0
   m_Name: TutorialController
   m_TagString: Untagged
@@ -5688,7 +5689,7 @@ MonoBehaviour:
   _houseSpawner: {fileID: 0}
   _playerTransform: {fileID: 1373632027}
   _houseData: {fileID: 11400000, guid: 90f4c84074a5a0544a3df8dd935ea37a, type: 2}
-  _guideUi: {fileID: 0}
+  _guideUi: {fileID: 1618119937}
   _spawnAheadDistance: 28
   _houseY: 1
 --- !u!4 &1618119936
@@ -5706,6 +5707,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1618119937
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1618119934}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26fb3ee94515b6046a8ea2593d8c098b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TutorialGuideUI
+  _guideText: {fileID: 0}
+  _font: {fileID: 12800000, guid: 8e63576718b33ce43b6f1616c1dcc12f, type: 3}
+  _textColor: {r: 1, g: 0, b: 0, a: 1}
+  _fontSize: 80
+  _verticalPosition: 0.87
 --- !u!1 &1779909459
 GameObject:
   m_ObjectHideFlags: 0
