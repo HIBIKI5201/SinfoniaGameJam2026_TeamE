@@ -3,12 +3,6 @@ using DG.Tweening;
 using SymphonyFramework.PartituraModule;
 using UnityEngine;
 
-/// <summary>
-/// 配達対象となる家 [1-5]。
-/// 電気ON（Awake・悪い子）／電気OFF（Sleeping・良い子）の状態と、
-/// 欲しいプレゼントの色を持ち、着弾に応じて状態遷移する。
-/// スコア計算は行わず、IGameManager へ報告だけを行う。
-/// </summary>
 public class HouseTarget : MonoBehaviour, IHouseTarget
 {
     [Header("家の設定")]
@@ -151,7 +145,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
             {
                 SetState(HouseState.Sleeping);
                 PlayParticle(_sleepParticle);
-                DeliveryFeedbackView.Instance?.PlaySleep(transform.position);
+                DeliveryFeedbackView.Instance?.PlaySleep(ChimneyPoint.position);
             }
             else
             {
@@ -200,7 +194,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
         {
             gameManager.ReportDeliverySuccess(score);
         }
-        DeliveryFeedbackView.Instance?.PlaySuccess(transform.position, score);
+        DeliveryFeedbackView.Instance?.PlaySuccess(ChimneyPoint.position, score);
     }
 
     private void DeliverFailure()
@@ -222,7 +216,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
         {
             gameManager.ReportDeliveryFailure(penalty);
         }
-        DeliveryFeedbackView.Instance?.PlayFail(transform.position, penalty);
+        DeliveryFeedbackView.Instance?.PlayFail(ChimneyPoint.position, penalty);
     }
 
     private void SetState(HouseState state)

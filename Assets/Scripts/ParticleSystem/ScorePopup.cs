@@ -7,8 +7,8 @@ public class ScorePopup : MonoBehaviour
 {
     [SerializeField] private Text _text;
     [SerializeField] private CanvasGroup _canvasGroup;
-    [SerializeField] private float _riseDistance = 1.2f;
-    [SerializeField] private float _duration = 0.9f;
+    [SerializeField] private float _riseDistance = 2.5f;
+    [SerializeField] private float _duration = 2f;
 
     private Sequence _sequence;
 
@@ -24,7 +24,7 @@ public class ScorePopup : MonoBehaviour
     {
         var canvasObject = new GameObject("PopupCanvas");
         canvasObject.transform.SetParent(transform, false);
-        canvasObject.transform.localScale = Vector3.one * 0.01f;
+        canvasObject.transform.localScale = Vector3.one * 0.02f;
         var canvas = canvasObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
         var canvasRect = canvasObject.GetComponent<RectTransform>();
@@ -40,7 +40,7 @@ public class ScorePopup : MonoBehaviour
 
         _text = textObject.AddComponent<Text>();
         _text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        _text.fontSize = 48;
+        _text.fontSize = 72;
         _text.fontStyle = FontStyle.Bold;
         _text.alignment = TextAnchor.MiddleCenter;
         _text.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -99,4 +99,3 @@ public class ScorePopup : MonoBehaviour
         transform.DOKill();
     }
 }
-
