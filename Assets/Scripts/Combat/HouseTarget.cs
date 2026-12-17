@@ -144,6 +144,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
             {
                 SetState(HouseState.Sleeping);
                 PlayParticle(_sleepParticle);
+                DeliveryFeedbackView.Instance?.PlaySleep(transform.position);
             }
             else
             {
@@ -183,6 +184,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
         {
             gameManager.ReportDeliverySuccess(score);
         }
+        DeliveryFeedbackView.Instance?.PlaySuccess(transform.position, score);
     }
 
     private void DeliverFailure()
@@ -195,6 +197,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
         {
             gameManager.ReportDeliveryFailure(penalty);
         }
+        DeliveryFeedbackView.Instance?.PlayFail(transform.position, penalty);
     }
 
     private void SetState(HouseState state)
