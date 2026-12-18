@@ -15,7 +15,7 @@ MonoBehaviour:
   _gameMode: 3
   _displayName: Hard
   _timeLimit: 60
-  _baseScrollSpeed: 15
+  _baseScrollSpeed: 6
   _availableColors: 000000000100000002000000
   _houseSpawnInterval: 1
   _awakeHouseRate: 0.45

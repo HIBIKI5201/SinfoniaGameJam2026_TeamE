@@ -15,5 +15,5 @@ MonoBehaviour:
   _requiredDeliveries: 10
   _failureGaugePenalty: 2
   _duration: 10
-  _speedMultiplier: 1.5
+  _speedMultiplier: 2.5
   _fovBonus: 12
