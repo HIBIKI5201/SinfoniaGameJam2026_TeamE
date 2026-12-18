@@ -3,6 +3,11 @@ using UnityEngine;
 
 public class Projectile : MonoBehaviour
 {
+    [Header("色ごとの見た目（設定すると選択色に応じて表示を切り替える）")]
+    [SerializeField] private GameObject _redVisual;
+    [SerializeField] private GameObject _blueVisual;
+    [SerializeField] private GameObject _greenVisual;
+
     private ThrowActionType _actionType;
     private PresentColor _color;
     private IHouseTarget _targetHouse;
@@ -47,12 +52,51 @@ public class Projectile : MonoBehaviour
 
     private void Begin(float flightTime, float arcHeight)
     {
+        ApplyColorVisual(_color);
+
         _startPosition = transform.position;
         _flightTime = Mathf.Max(flightTime, 0.01f);
         _arcHeight = arcHeight;
         _elapsedTime = 0f;
         _isInitialized = true;
         _isFinished = false;
+    }
+
+    // 選択中の色に対応するプレゼント見た目だけを表示する
+    private void ApplyColorVisual(PresentColor color)
+    {
+        // 色ごとの見た目が未設定の弾（睡眠魔法・フィーバー弾など）は何もしない
+        if (_redVisual == null && _blueVisual == null && _greenVisual == null)
+        {
+            return;
+        }
+
+        GameObject activeVisual;
+        switch (color)
+        {
+            case PresentColor.Red:
+                activeVisual = _redVisual;
+                break;
+            case PresentColor.Blue:
+                activeVisual = _blueVisual;
+                break;
+            case PresentColor.Green:
+                activeVisual = _greenVisual;
+                break;
+            default:
+                activeVisual = _redVisual;
+                break;
+        }
+
+        // 念のため対象が未設定でも消えないようフォールバックする
+        if (activeVisual == null)
+        {
+            activeVisual = _redVisual != null ? _redVisual : (_blueVisual != null ? _blueVisual : _greenVisual);
+        }
+
+        if (_redVisual != null) _redVisual.SetActive(_redVisual == activeVisual);
+        if (_blueVisual != null) _blueVisual.SetActive(_blueVisual == activeVisual);
+        if (_greenVisual != null) _greenVisual.SetActive(_greenVisual == activeVisual);
     }
 
     private void Update()
