@@ -151,8 +151,8 @@ public class ThrowController : MonoBehaviour
             return;
         }
 
-        // 値そのものではなく符号だけを渡す
-        int direction = scrollY > 0f ? 1 : -1;
+        // 上スクロールで上のスロット(-1)、下スクロールで下のスロット(+1)へ切り替える
+        int direction = scrollY > 0f ? -1 : 1;
         _nextWheelTime = Time.time + _wheelCooldown;
 
         if (_gameManager != null)
