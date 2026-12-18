@@ -38,6 +38,12 @@ public class ThrowController : MonoBehaviour
     // 色切替SE用。Easy・フィーバー中は発火しない
     public event Action OnColorChanged;
 
+    /// <summary>カーソルが乗っている家の変化イベント（ReticleUI 向け・二重 Raycast 防止）。</summary>
+    public event Action<IHouseTarget> OnHoveredHouseChanged;
+
+    /// <summary>現在カーソルが乗っている家（未ホバー時は null）。</summary>
+    public IHouseTarget HoveredHouse { get; private set; }
+
     private IGameManager _gameManager;
     private IFeverController _feverController;
     private float _nextWheelTime;
@@ -90,9 +96,11 @@ public class ThrowController : MonoBehaviour
         // プレイ中以外は入力を無視。ただしGameManagerがいない単体テスト時は試せる
         if (_gameManager != null && !_gameManager.IsPlaying)
         {
+            SetHoveredHouse(null);
             return;
         }
 
+        UpdateHoveredHouse(mouse);
         HandleWheel(mouse);
 
         // 長押し連射はしない。
@@ -179,42 +187,39 @@ public class ThrowController : MonoBehaviour
 
         Ray ray = _targetCamera.ScreenPointToRay(mouse.position.ReadValue());
 
-        // まずTargetレイヤーの家を狙う
-        if (Physics.Raycast(ray, out RaycastHit targetHit, _maxRayDistance, _targetLayerMask))
+        // 毎フレームのホバー判定結果を使う（二重 Raycast 防止）
+        IHouseTarget house = HoveredHouse;
+        if (house != null)
         {
-            IHouseTarget house = targetHit.collider.GetComponentInParent<IHouseTarget>();
-            if (house != null)
+            // Delivered / Failed / 予約済みの家では何も起きない
+            if (!house.CanAcceptAction(actionType))
             {
-                // Delivered / Failed / 予約済みの家では何も起きない
-                if (!house.CanAcceptAction(actionType))
-                {
-                    return;
-                }
-
-                if (house.ChimneyPoint == null)
-                {
-                    Debug.LogWarning("[ThrowController] 家のChimneyPointが設定されていません。");
-                    return;
-                }
-
-                // 配達確定弾だけ予約する(睡眠魔法は予約しない。
-                // 直後のプレゼントを受け付けられるようにするため)
-                if (actionType == ThrowActionType.Present ||
-                    actionType == ThrowActionType.FeverPresent)
-                {
-                    house.ReserveDelivery();
-                }
-
-                Projectile homing = Instantiate(prefab, _throwOrigin.position, Quaternion.identity);
-                homing.InitializeHoming(
-                    actionType,
-                    SelectedColor,
-                    house,
-                    GetFlightTime(actionType),
-                    GetArcHeight(actionType));
-                OnThrow?.Invoke(actionType);
                 return;
             }
+
+            if (house.ChimneyPoint == null)
+            {
+                Debug.LogWarning("[ThrowController] 家のChimneyPointが設定されていません。");
+                return;
+            }
+
+            // 配達確定弾だけ予約する(睡眠魔法は予約しない。
+            // 直後のプレゼントを受け付けられるようにするため)
+            if (actionType == ThrowActionType.Present ||
+                actionType == ThrowActionType.FeverPresent)
+            {
+                house.ReserveDelivery();
+            }
+
+            Projectile homing = Instantiate(prefab, _throwOrigin.position, Quaternion.identity);
+            homing.InitializeHoming(
+                actionType,
+                SelectedColor,
+                house,
+                GetFlightTime(actionType),
+                GetArcHeight(actionType));
+            OnThrow?.Invoke(actionType);
+            return;
         }
 
         // 家に当たらなかったら空振り。地面か、なければ一定距離先へ落とす
@@ -261,5 +266,35 @@ public class ThrowController : MonoBehaviour
         return actionType == ThrowActionType.SleepMagic
             ? _sleepMagicArcHeight
             : _presentArcHeight;
+    }
+
+    private void UpdateHoveredHouse(Mouse mouse)
+    {
+        if (_targetCamera == null)
+        {
+            SetHoveredHouse(null);
+            return;
+        }
+
+        Ray ray = _targetCamera.ScreenPointToRay(mouse.position.ReadValue());
+        IHouseTarget detected = null;
+
+        if (Physics.Raycast(ray, out RaycastHit targetHit, _maxRayDistance, _targetLayerMask))
+        {
+            detected = targetHit.collider.GetComponentInParent<IHouseTarget>();
+        }
+
+        SetHoveredHouse(detected);
+    }
+
+    private void SetHoveredHouse(IHouseTarget house)
+    {
+        if (ReferenceEquals(HoveredHouse, house))
+        {
+            return;
+        }
+
+        HoveredHouse = house;
+        OnHoveredHouseChanged?.Invoke(HoveredHouse);
     }
 }

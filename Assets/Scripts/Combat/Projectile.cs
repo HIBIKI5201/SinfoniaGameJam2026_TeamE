@@ -115,6 +115,12 @@ public class Projectile : MonoBehaviour
         }
         else
         {
+            DeliveryFeedbackView.Instance?.PlayMiss(_groundTargetPosition);
+            if (Partitura.TryGet<IAudioManager>(out var audioManager))
+            {
+                audioManager.PlaySe(SeType.MissDrop);
+            }
+
             // 単体テスト時(GameManagerなし)は何もしない
             if (Partitura.TryGet<IGameManager>(out var gameManager))
             {

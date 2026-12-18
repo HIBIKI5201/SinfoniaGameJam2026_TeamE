@@ -135,7 +135,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
         // フィーバー中は電気・色に関係なく即成功。
         if (actionType == ThrowActionType.FeverPresent)
         {
-            DeliverSuccess();
+            DeliverSuccess(isFever: true);
             return;
         }
 
@@ -146,6 +146,10 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
                 SetState(HouseState.Sleeping);
                 PlayParticle(_sleepParticle);
                 DeliveryFeedbackView.Instance?.PlaySleep(ChimneyPoint.position);
+                if (Partitura.TryGet<IAudioManager>(out var audioManager))
+                {
+                    audioManager.PlaySe(SeType.SleepMagicHit);
+                }
             }
             else
             {
@@ -174,7 +178,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
         }
     }
 
-    private void DeliverSuccess()
+    private void DeliverSuccess(bool isFever = false)
     {
         SetState(HouseState.Delivered);
         PlayParticle(_successParticle);
@@ -194,7 +198,7 @@ public class HouseTarget : MonoBehaviour, IHouseTarget
         {
             gameManager.ReportDeliverySuccess(score);
         }
-        DeliveryFeedbackView.Instance?.PlaySuccess(ChimneyPoint.position, score);
+        DeliveryFeedbackView.Instance?.PlaySuccess(ChimneyPoint.position, score, isFever);
     }
 
     private void DeliverFailure()
