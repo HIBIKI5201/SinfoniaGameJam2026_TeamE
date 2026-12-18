@@ -15,7 +15,7 @@ MonoBehaviour:
   _gameMode: 2
   _displayName: Normal
   _timeLimit: 60
-  _baseScrollSpeed: 11
+  _baseScrollSpeed: 8
   _availableColors: 0000000001000000
   _houseSpawnInterval: 1.4
   _awakeHouseRate: 0.35

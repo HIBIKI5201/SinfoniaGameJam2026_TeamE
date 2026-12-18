@@ -15,7 +15,7 @@ MonoBehaviour:
   _gameMode: 1
   _displayName: Easy
   _timeLimit: 60
-  _baseScrollSpeed: 8
+  _baseScrollSpeed: 11
   _availableColors: 00000000
   _houseSpawnInterval: 1.8
   _awakeHouseRate: 0.25
