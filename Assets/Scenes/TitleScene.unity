@@ -3818,6 +3818,7 @@ GameObject:
   - component: {fileID: 276000850}
   - component: {fileID: 276000849}
   - component: {fileID: 276000848}
+  - component: {fileID: 276000851}
   m_Layer: 5
   m_Name: Tutorial
   m_TagString: Untagged
@@ -3927,6 +3928,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 276000846}
   m_CullTransparentMesh: 1
+--- !u!114 &276000851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 276000846}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af092e9d65f2aab47be5af2587081642, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TitleButtonHoverSlide
+  slideDistance: 18
+  slideDuration: 0.18
+  flyDistance: 340
 --- !u!1001 &284638539
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5521,6 +5537,7 @@ GameObject:
   - component: {fileID: 550289787}
   - component: {fileID: 550289786}
   - component: {fileID: 550289785}
+  - component: {fileID: 550289788}
   m_Layer: 5
   m_Name: Hard
   m_TagString: Untagged
@@ -5630,6 +5647,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 550289783}
   m_CullTransparentMesh: 1
+--- !u!114 &550289788
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 550289783}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af092e9d65f2aab47be5af2587081642, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TitleButtonHoverSlide
+  slideDistance: 18
+  slideDuration: 0.18
+  flyDistance: 340
 --- !u!1001 &570363225
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12474,6 +12506,7 @@ GameObject:
   - component: {fileID: 1226257508}
   - component: {fileID: 1226257507}
   - component: {fileID: 1226257506}
+  - component: {fileID: 1226257509}
   m_Layer: 5
   m_Name: Easy
   m_TagString: Untagged
@@ -12583,6 +12616,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1226257504}
   m_CullTransparentMesh: 1
+--- !u!114 &1226257509
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1226257504}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af092e9d65f2aab47be5af2587081642, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TitleButtonHoverSlide
+  slideDistance: 18
+  slideDuration: 0.18
+  flyDistance: 340
 --- !u!1 &1234967364
 GameObject:
   m_ObjectHideFlags: 0
@@ -17792,6 +17840,7 @@ GameObject:
   - component: {fileID: 1686282047}
   - component: {fileID: 1686282046}
   - component: {fileID: 1686282045}
+  - component: {fileID: 1686282048}
   m_Layer: 5
   m_Name: Normal
   m_TagString: Untagged
@@ -17901,6 +17950,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1686282043}
   m_CullTransparentMesh: 1
+--- !u!114 &1686282048
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1686282043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af092e9d65f2aab47be5af2587081642, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TitleButtonHoverSlide
+  slideDistance: 18
+  slideDuration: 0.18
+  flyDistance: 340
 --- !u!1001 &1698916927
 PrefabInstance:
   m_ObjectHideFlags: 0
