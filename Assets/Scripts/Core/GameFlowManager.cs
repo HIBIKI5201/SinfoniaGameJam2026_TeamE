@@ -15,6 +15,10 @@ public class GameFlowManager : MonoBehaviour, IGameFlowManager
     [Tooltip("起動直後や未選択時に使用するデフォルトのゲームモード")]
     [SerializeField] private GameMode _defaultMode = GameMode.Easy;
 
+    [Header("シーン名設定")]
+    [Tooltip("チュートリアルモードで遷移するシーン名（Build Profiles に登録が必要）")]
+    [SerializeField] private string _tutorialSceneName = "TutorialScene";
+
     private GameMode _selectedMode;
     private GameResultData _lastResult;
     private bool _isTransitioning;
@@ -58,7 +62,7 @@ public class GameFlowManager : MonoBehaviour, IGameFlowManager
         _ = LoadSceneAsync(nameof(SceneListEnum.TitleScene));
     }
 
-    /// <summary>指定したモードでインゲームシーンを開始する。</summary>
+    /// <summary>指定したモードでインゲーム（またはチュートリアル）シーンを開始する。</summary>
     /// <param name="mode">プレイするゲームモード。</param>
     public void StartGame(GameMode mode)
     {
@@ -68,7 +72,7 @@ public class GameFlowManager : MonoBehaviour, IGameFlowManager
         }
 
         _selectedMode = mode;
-        _ = LoadSceneAsync(nameof(SceneListEnum.InGameScene));
+        _ = LoadSceneAsync(GetPlaySceneName(_selectedMode));
     }
 
     /// <summary>直前と同じモードでインゲームシーンをやり直す。</summary>
@@ -79,7 +83,18 @@ public class GameFlowManager : MonoBehaviour, IGameFlowManager
             return;
         }
 
-        _ = LoadSceneAsync(nameof(SceneListEnum.InGameScene));
+        _ = LoadSceneAsync(GetPlaySceneName(_selectedMode));
+    }
+
+    /// <summary>モードに応じたプレイシーン名を返す。</summary>
+    private string GetPlaySceneName(GameMode mode)
+    {
+        if (mode == GameMode.Tutorial && !string.IsNullOrWhiteSpace(_tutorialSceneName))
+        {
+            return _tutorialSceneName;
+        }
+
+        return nameof(SceneListEnum.InGameScene);
     }
 
     /// <summary>プレイ結果を保存してリザルトシーンへ遷移する。</summary>

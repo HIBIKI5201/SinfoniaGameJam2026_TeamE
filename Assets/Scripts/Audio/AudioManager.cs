@@ -527,7 +527,7 @@ public class AudioManager : MonoBehaviour, IAudioManager
                 PlayBgm(BgmType.Title);
             }
         }
-        else if (sceneName == nameof(SceneListEnum.InGameScene))
+        else if (IsPlayableScene(sceneName))
         {
             if (_autoPlaySceneBgm)
             {
@@ -547,6 +547,12 @@ public class AudioManager : MonoBehaviour, IAudioManager
         }
     }
 
+    private static bool IsPlayableScene(string sceneName)
+    {
+        return sceneName == nameof(SceneListEnum.InGameScene)
+            || sceneName == "TutorialScene";
+    }
+
     private async Awaitable BindInGameEventsNextFrameAsync()
     {
         try
@@ -564,7 +570,7 @@ public class AudioManager : MonoBehaviour, IAudioManager
             return;
         }
 
-        if (SceneManager.GetActiveScene().name != nameof(SceneListEnum.InGameScene))
+        if (!IsPlayableScene(SceneManager.GetActiveScene().name))
         {
             return;
         }

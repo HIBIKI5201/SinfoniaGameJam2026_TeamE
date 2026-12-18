@@ -7,8 +7,10 @@ public enum SceneListEnum : int
     None = 0,
     /// <summary> TitleSceneを表す。 </summary>
     TitleScene = 1,
+    /// <summary> TutorialSceneを表す。 </summary>
+    TutorialScene = 2,
     /// <summary> InGameSceneを表す。 </summary>
-    InGameScene = 2,
+    InGameScene = 3,
     /// <summary> ResultSceneを表す。 </summary>
-    ResultScene = 3,
+    ResultScene = 4,
 }

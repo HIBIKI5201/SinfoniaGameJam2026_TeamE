@@ -50,12 +50,12 @@ MonoBehaviour:
   _resultBgm: {fileID: 8300000, guid: b1a5ff8886ae6d34ab3a174ea4aa06a5, type: 3}
   _defaultBgmFadeDuration: 0.5
   _autoPlaySceneBgm: 1
-  _throwPresentSe: {fileID: 0}
-  _throwFeverPresentSe: {fileID: 0}
-  _throwSleepMagicSe: {fileID: 0}
+  _throwPresentSe: {fileID: 8300000, guid: a39806304403aa349a09ac6cbea3a116, type: 3}
+  _throwFeverPresentSe: {fileID: 8300000, guid: a39806304403aa349a09ac6cbea3a116, type: 3}
+  _throwSleepMagicSe: {fileID: 8300000, guid: 9eea6e0df2e1c6d45b971571f8d154b2, type: 3}
   _sleepMagicHitSe: {fileID: 0}
-  _colorSwitchSe: {fileID: 0}
-  _deliverySuccessSe: {fileID: 0}
+  _colorSwitchSe: {fileID: 8300000, guid: f0ff22b2b36dcf240ad2db4ad42a6a5e, type: 3}
+  _deliverySuccessSe: {fileID: 8300000, guid: e9aabb840be599c4aaa4346b6bec754b, type: 3}
   _deliveryFailureSe: {fileID: 0}
   _missDropSe: {fileID: 0}
   _feverStartSe: {fileID: 0}
@@ -63,7 +63,7 @@ MonoBehaviour:
   _countdownTickSe: {fileID: 0}
   _timeUpSe: {fileID: 0}
   _uiHoverSe: {fileID: 0}
-  _uiClickSe: {fileID: 0}
+  _uiClickSe: {fileID: 8300000, guid: d0cd0dfc4a272c34488240fb19aa4eb7, type: 3}
   _resultShowSe: {fileID: 0}
   _rankingRecordSe: {fileID: 0}
   _seSourcePoolSize: 10
